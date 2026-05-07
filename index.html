@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OARO PLATINUM · Patient Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Cinzel:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  /* OARO Platinum 우드 + 크림 팔레트 */
+  --wood-deep:#3D2418;       /* 진한 우드 */
+  --wood:#6B4226;            /* 메인 우드 */
+  --wood-light:#8B5A36;      /* 밝은 우드 */
+  --wood-warm:#A67B5B;       /* 따뜻한 우드 */
+  --cream:#F5EDE0;           /* 크림 */
+  --cream-deep:#E8DCC4;      /* 진한 크림 */
+  --ivory:#FBF8F2;           /* 아이보리 배경 */
+  --gold:#C9A876;            /* 백라이트 골드 */
+  --gold-l:#E0C99A;
+  --gold-soft:rgba(201,168,118,0.12);
+  --text:#2D1F14;
+  --text-2:#5A4632;
+  --text-3:#9A8770;
+  --border:rgba(139,90,54,0.15);
+  --border-d:rgba(139,90,54,0.25);
+  --pink:#C4395A;            /* 액센트 (포인트) */
+  --pink-soft:#F0DCDF;
+  --green:#5A8A6B;
+  --shadow-sm:0 2px 8px rgba(61,36,24,0.06);
+  --shadow:0 6px 24px rgba(61,36,24,0.1);
+  --shadow-lg:0 16px 48px rgba(61,36,24,0.18);
+  --r:14px;
+}
+html{scroll-behavior:smooth;}
+body{
+  min-height:100vh;font-family:'Noto Sans KR','Noto Sans SC',sans-serif;
+  background:var(--ivory);color:var(--text);-webkit-font-smoothing:antialiased;
+}
+
+/* 언어 전환 */
+.lang-ko .cn,.lang-ko .en{display:none!important;}
+.lang-cn .ko,.lang-cn .en{display:none!important;}
+.lang-en .ko,.lang-en .cn{display:none!important;}
+
+/* ── 헤더 ── */
+.header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:60px;padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(251,248,242,0.95);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.header-logo{
+  font-family:'Cinzel',serif;font-size:18px;
+  color:var(--wood);letter-spacing:5px;font-weight:500;
+}
+.header-logo-sub{font-size:9px;color:var(--text-3);letter-spacing:2px;margin-top:-2px;}
+.header-right{display:flex;align-items:center;gap:10px;}
+.lang-toggle{
+  display:flex;background:#fff;border:1.5px solid var(--border);
+  border-radius:24px;overflow:hidden;padding:2px;
+}
+.lang-btn{
+  padding:5px 14px;font-size:11px;font-weight:600;
+  border:none;background:transparent;color:var(--text-3);
+  cursor:pointer;font-family:'Inter','Noto Sans KR',sans-serif;
+  transition:all .25s;border-radius:20px;
+}
+.lang-btn.active{background:var(--wood);color:var(--cream);}
+
+/* ── 언어 선택 화면 (Hero) ── */
+#lang-screen{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:80px 24px 40px;
+  position:relative;overflow:hidden;
+  background:url('1.jpg') center center / cover no-repeat;
+}
+/* 어두운 오버레이 + 비네팅 */
+#lang-screen::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at center, rgba(45,31,20,0.55) 0%, rgba(45,31,20,0.85) 100%),
+    linear-gradient(180deg, rgba(45,31,20,0.3) 0%, rgba(45,31,20,0.7) 100%);
+}
+/* 골드 그레인 텍스처 */
+#lang-screen::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at top right, rgba(201,168,118,0.15), transparent 60%);
+}
+.lang-hero{text-align:center;margin-bottom:60px;position:relative;z-index:1;}
+.lang-hero-en{
+  font-family:'Cormorant Garamond',serif;font-size:13px;
+  letter-spacing:6px;color:rgba(245,237,224,0.6);margin-bottom:18px;
+  text-transform:uppercase;font-style:italic;
+}
+.lang-hero-logo{
+  font-family:'Cinzel',serif;font-size:60px;color:var(--cream);
+  letter-spacing:16px;margin-bottom:8px;font-weight:500;
+  text-shadow:0 0 40px rgba(201,168,118,0.6),0 0 80px rgba(201,168,118,0.3);
+}
+.lang-hero-platinum{
+  font-family:'Cinzel',serif;font-size:13px;color:var(--gold-l);
+  letter-spacing:8px;font-weight:500;margin-bottom:12px;
+}
+.lang-hero-divider{
+  width:60px;height:1px;background:var(--gold);
+  margin:20px auto;opacity:0.7;
+}
+.lang-hero-sub{font-size:12px;color:rgba(245,237,224,0.7);letter-spacing:2px;font-style:italic;font-family:'Cormorant Garamond',serif;}
+
+.lang-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px;color:var(--cream);margin-bottom:6px;
+  text-align:center;font-style:italic;font-weight:400;
+}
+.lang-title-cn{font-size:13px;color:rgba(245,237,224,0.6);text-align:center;margin-bottom:36px;letter-spacing:1px;}
+
+.lang-cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1;}
+.lang-card{
+  width:150px;padding:32px 16px;
+  background:rgba(251,248,242,0.92);backdrop-filter:blur(20px);
+  border:1.5px solid rgba(201,168,118,0.4);border-radius:18px;
+  cursor:pointer;text-align:center;position:relative;
+  transition:all .35s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);
+}
+.lang-card::before{
+  content:'';position:absolute;inset:0;border-radius:18px;
+  background:linear-gradient(135deg,transparent 50%,var(--gold-soft));
+  opacity:0;transition:opacity .3s;
+}
+.lang-card:hover{
+  border-color:var(--gold);transform:translateY(-6px);
+  background:rgba(255,253,247,0.98);
+  box-shadow:0 16px 48px rgba(201,168,118,0.4),0 8px 32px rgba(0,0,0,0.3);
+}
+.lang-card:hover::before{opacity:1;}
+.lang-card-flag{font-size:42px;margin-bottom:14px;display:block;position:relative;z-index:1;}
+.lang-card-name{
+  font-family:'Cormorant Garamond',serif;font-size:20px;
+  font-weight:500;color:var(--wood);margin-bottom:4px;position:relative;z-index:1;
+}
+.lang-card-sub{font-size:10px;color:var(--text-3);letter-spacing:1.5px;text-transform:uppercase;position:relative;z-index:1;}
+
+/* ── 로그인 화면 ── */
+#login-screen{
+  min-height:100vh;display:none;flex-direction:column;
+  align-items:center;justify-content:center;padding:80px 20px 40px;
+  position:relative;overflow:hidden;
+}
+#login-screen::before{
+  content:'';position:absolute;inset:0;
+  background:url('1.jpg') center center / cover no-repeat;
+  filter:blur(8px) brightness(0.85);
+  transform:scale(1.1);
+  z-index:0;
+}
+#login-screen::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(45,31,20,0.4) 0%, rgba(245,237,224,0.7) 100%);
+  z-index:0;
+}
+#login-screen > *{position:relative;z-index:1;}
+.login-card{
+  width:100%;max-width:400px;background:#fff;
+  border-radius:var(--r);border:1px solid var(--border);
+  box-shadow:var(--shadow-lg);overflow:hidden;
+  position:relative;
+}
+/* 골드 백라이트 효과 */
+.login-card::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:60%;height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.login-card-top{
+  padding:60px 28px 24px;text-align:center;
+  background:url('2.jpg') center center / cover no-repeat;
+  border-bottom:1px solid var(--border);
+  position:relative;
+}
+.login-card-top::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(61,36,24,0.3) 0%, rgba(245,237,224,0.85) 75%, rgba(245,237,224,0.95) 100%);
+}
+.login-card-top > *{position:relative;z-index:1;}
+.login-logo{display:none;}
+.login-logo-sub{display:none;}
+.login-card-title{
+  font-family:'Cormorant Garamond',serif;font-size:22px;
+  color:var(--wood);font-weight:500;margin-bottom:6px;font-style:italic;
+  margin-top:30px;
+}
+.login-card-desc{font-size:11px;color:var(--text-2);line-height:1.7;letter-spacing:0.5px;}
+.login-card-body{padding:24px 28px 28px;}
+.field-label{
+  font-size:10px;font-weight:600;color:var(--text-2);
+  margin-bottom:7px;display:block;letter-spacing:1.5px;
+  text-transform:uppercase;font-family:'Inter','Noto Sans KR',sans-serif;
+}
+.field-input{
+  width:100%;padding:11px 14px;margin-bottom:14px;
+  border:1.5px solid var(--border);border-radius:10px;
+  background:var(--ivory);color:var(--text);font-family:inherit;
+  font-size:14px;outline:none;transition:all .2s;
+}
+.field-input:focus{
+  border-color:var(--gold);background:#fff;
+  box-shadow:0 0 0 3px var(--gold-soft);
+}
+.field-input::placeholder{color:var(--text-3);}
+.code-input{
+  font-size:24px;font-weight:600;letter-spacing:12px;
+  text-align:center;color:var(--wood);
+  background:var(--cream);border-color:var(--gold);
+  font-family:'Cinzel',serif;
+}
+.code-input:focus{background:#fff;box-shadow:0 0 0 3px var(--gold-soft);}
+
+.login-btn{
+  width:100%;padding:13px;
+  background:linear-gradient(180deg,var(--wood-light),var(--wood));
+  border:none;border-radius:10px;font-size:13px;
+  font-weight:600;color:var(--cream);cursor:pointer;
+  font-family:'Cinzel',serif;letter-spacing:3px;
+  transition:all .3s;
+  box-shadow:0 4px 16px rgba(107,66,38,0.3);
+  position:relative;overflow:hidden;
+}
+.login-btn::before{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+  transition:left .6s;
+}
+.login-btn:hover::before{left:100%;}
+.login-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(107,66,38,0.4);}
+.login-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+.login-err{font-size:12px;color:var(--pink);text-align:center;margin-top:10px;min-height:18px;font-weight:500;}
+.login-note{
+  margin-top:18px;padding:12px 14px;background:var(--cream);
+  border-left:2px solid var(--gold);
+  border-radius:6px;font-size:11px;color:var(--text-2);
+  line-height:1.85;text-align:left;
+}
+
+/* ── 포털 메인 ── */
+#portal-screen{display:none;padding-top:60px;}
+
+/* 환영 배너 */
+.welcome{
+  padding:40px 20px 32px;color:var(--cream);
+  position:relative;overflow:hidden;
+}
+.welcome::before{
+  content:'';position:absolute;inset:0;
+  background:url('1.jpg') center center / cover no-repeat;
+  filter:brightness(0.5);
+}
+.welcome::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(61,36,24,0.85),rgba(107,66,38,0.7));
+  pointer-events:none;
+}
+.welcome-inner{max-width:680px;margin:0 auto;position:relative;z-index:1;}
+.welcome-label{
+  font-family:'Cinzel',serif;font-size:10px;letter-spacing:4px;
+  color:var(--gold);margin-bottom:8px;
+}
+.welcome-greet{
+  font-family:'Cormorant Garamond',serif;font-size:13px;
+  font-style:italic;opacity:0.7;margin-bottom:2px;
+}
+.welcome-name{font-size:30px;font-weight:600;margin-bottom:4px;letter-spacing:-0.5px;}
+.welcome-sub{font-size:12px;opacity:0.65;letter-spacing:0.5px;}
+.welcome-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
+.welcome-chip{
+  padding:5px 13px;border-radius:30px;font-size:10px;font-weight:600;
+  background:rgba(245,237,224,0.15);
+  border:1px solid rgba(245,237,224,0.25);
+  letter-spacing:1px;backdrop-filter:blur(10px);
+}
+
+/* 포털 바디 */
+.portal-body{max-width:680px;margin:0 auto;padding:24px 18px 100px;}
+
+/* 섹션 카드 */
+.p-card{
+  background:#fff;border-radius:var(--r);
+  border:1px solid var(--border);box-shadow:var(--shadow-sm);
+  margin-bottom:14px;overflow:hidden;
+}
+.p-card-header{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,var(--ivory),#fff);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.p-card-title{
+  font-family:'Cormorant Garamond',serif;font-size:16px;
+  color:var(--wood);font-weight:600;display:flex;
+  align-items:center;gap:9px;letter-spacing:0.3px;
+}
+.p-card-title-icon{
+  font-size:12px;color:var(--gold);
+  font-family:'Cinzel',serif;
+}
+.p-card-body{padding:18px;}
+
+/* 내원 카드 */
+.visit-item{
+  border:1px solid var(--border);border-radius:12px;
+  padding:14px 16px;margin-bottom:10px;
+  transition:all .25s;background:#fff;position:relative;
+}
+.visit-item:last-child{margin-bottom:0;}
+.visit-item:hover{
+  border-color:var(--gold);
+  box-shadow:0 6px 20px rgba(201,168,118,0.15);
+}
+.visit-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.visit-date{
+  font-family:'Cormorant Garamond',serif;font-size:16px;
+  font-weight:600;color:var(--wood);letter-spacing:0.5px;
+}
+.visit-doctor{font-size:11px;color:var(--text-3);letter-spacing:0.5px;}
+.visit-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
+.visit-tag{
+  padding:4px 11px;border-radius:30px;font-size:10px;
+  font-weight:600;background:var(--cream);
+  border:1px solid var(--border-d);color:var(--wood);
+  letter-spacing:0.5px;
+}
+.visit-next{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;
+  background:var(--ivory);border:1px solid var(--border);
+  border-radius:8px;font-size:11px;color:var(--text-2);
+}
+
+.report-btn{
+  width:100%;margin-top:10px;padding:11px;border:none;
+  border-radius:10px;font-size:12px;font-weight:600;
+  background:linear-gradient(180deg,var(--wood-light),var(--wood));
+  color:var(--cream);cursor:pointer;font-family:'Cinzel',serif;
+  letter-spacing:2px;transition:all .25s;
+  box-shadow:0 3px 12px rgba(107,66,38,0.25);
+}
+.report-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(107,66,38,0.35);}
+.report-btn.pending{
+  background:transparent;color:var(--text-3);
+  border:1.5px dashed var(--border-d);cursor:default;
+  box-shadow:none;letter-spacing:1px;
+}
+.report-btn.pending:hover{transform:none;}
+
+/* 케어 일정 */
+.care-row{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid var(--border);
+}
+.care-row:last-child{border-bottom:none;padding-bottom:0;}
+.care-row:first-child{padding-top:0;}
+.care-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.care-dot.over{background:var(--pink);}
+.care-dot.soon{background:var(--gold);}
+.care-dot.ok{background:var(--green);}
+.care-info{flex:1;}
+.care-name{
+  font-family:'Cormorant Garamond',serif;font-size:14px;
+  font-weight:600;color:var(--text);
+}
+.care-date{font-size:10px;color:var(--text-3);margin-top:2px;letter-spacing:0.3px;}
+.care-badge{
+  padding:3px 10px;border-radius:20px;font-size:9px;
+  font-weight:700;letter-spacing:1px;
+}
+.care-badge.over{background:var(--pink-soft);color:var(--pink);}
+.care-badge.soon{background:var(--gold-soft);color:var(--wood);}
+.care-badge.ok{background:rgba(90,138,107,0.1);color:var(--green);}
+
+/* 병원 안내 */
+.info-row{
+  display:flex;align-items:flex-start;gap:11px;padding:10px 0;
+  border-bottom:1px solid var(--border);
+  font-size:13px;color:var(--text-2);line-height:1.6;
+}
+.info-row:last-child{border-bottom:none;padding-bottom:0;}
+.info-row:first-child{padding-top:0;}
+.info-icon{font-size:16px;flex-shrink:0;margin-top:1px;color:var(--gold);}
+.info-content{flex:1;}
+.info-title{font-weight:600;color:var(--text);font-size:13px;margin-bottom:1px;}
+.info-sub{font-size:11px;color:var(--text-3);}
+
+/* 빈 상태 */
+.empty-state{text-align:center;padding:32px 20px;color:var(--text-3);}
+.empty-icon{font-size:32px;margin-bottom:10px;opacity:0.5;}
+.empty-text{
+  font-family:'Cormorant Garamond',serif;font-size:14px;
+  font-style:italic;line-height:1.8;color:var(--text-3);
+}
+
+/* 로그아웃 버튼 */
+.logout-fab{
+  position:fixed;bottom:24px;right:20px;
+  padding:9px 18px;border-radius:30px;
+  background:#fff;border:1.5px solid var(--border);
+  font-size:11px;color:var(--text-3);cursor:pointer;
+  box-shadow:var(--shadow);transition:all .25s;
+  font-family:'Cinzel',serif;letter-spacing:2px;font-weight:500;
+}
+.logout-fab:hover{border-color:var(--wood);color:var(--wood);}
+
+/* 리포트 시트 */
+.report-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(45,31,20,0.6);backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;justify-content:center;
+}
+.report-overlay.open{display:flex;}
+.report-sheet{
+  width:100%;max-width:620px;max-height:92vh;
+  background:#fff;border-radius:24px 24px 0 0;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 -16px 60px rgba(0,0,0,0.3);
+}
+@media(min-width:640px){
+  .report-sheet{border-radius:20px;max-height:88vh;margin:auto;}
+}
+.report-sheet-header{
+  padding:16px 20px;flex-shrink:0;
+  background:linear-gradient(180deg,var(--cream-deep),var(--cream));
+  border-bottom:1px solid var(--border-d);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.report-sheet-title{
+  font-family:'Cormorant Garamond',serif;font-size:18px;
+  color:var(--wood);font-weight:600;font-style:italic;
+}
+.report-close{
+  width:30px;height:30px;border-radius:50%;
+  border:1.5px solid var(--border-d);background:#fff;
+  cursor:pointer;color:var(--text-3);font-size:14px;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.report-close:hover{border-color:var(--pink);color:var(--pink);}
+
+.report-sheet-lang{
+  display:flex;gap:6px;padding:10px 20px;
+  background:var(--ivory);border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.report-lang-btn{
+  padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;
+  border:1.5px solid var(--border-d);background:#fff;color:var(--text-3);
+  cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s;
+  letter-spacing:0.5px;
+}
+.report-lang-btn.active{background:var(--wood);border-color:var(--wood);color:var(--cream);}
+
+.report-body{overflow-y:auto;flex:1;padding:24px;background:#FCFAF6;}
+.report-body::-webkit-scrollbar{width:4px;}
+.report-body::-webkit-scrollbar-thumb{background:var(--border-d);border-radius:2px;}
+
+/* 리포트 내부 */
+.rp-sec{margin-bottom:24px;}
+.rp-label{
+  font-size:9px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--gold);font-weight:600;margin-bottom:10px;
+  font-family:'Cinzel',serif;
+  display:flex;align-items:center;gap:10px;
+}
+.rp-label::before,.rp-label::after{
+  content:'';flex:1;height:1px;background:var(--border-d);
+}
+.rp-text{
+  font-size:13px;color:var(--text);line-height:2.05;
+  font-family:'Noto Sans KR',sans-serif;letter-spacing:0.2px;
+}
+.rp-treat{
+  background:#fff;border:1px solid var(--border);
+  border-radius:12px;padding:16px;margin-bottom:10px;
+  box-shadow:var(--shadow-sm);
+}
+.rp-treat-title{
+  font-family:'Cormorant Garamond',serif;font-size:16px;
+  font-weight:600;color:var(--wood);
+  margin-bottom:10px;display:flex;align-items:center;gap:10px;
+  letter-spacing:0.3px;
+}
+.rp-num{
+  width:24px;height:24px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold-l),var(--gold));
+  color:var(--wood);font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;font-family:'Cinzel',serif;
+}
+.rp-caution{
+  font-size:12px;color:var(--text-2);line-height:1.85;
+  display:flex;gap:7px;margin-bottom:5px;padding-left:2px;
+}
+.rp-caution::before{
+  content:'';width:4px;height:4px;border-radius:50%;
+  background:var(--gold);flex-shrink:0;margin-top:8px;
+}
+.rp-next{
+  display:flex;align-items:center;gap:11px;margin-top:12px;
+  padding:11px 13px;background:var(--cream);
+  border:1px solid var(--border-d);border-radius:10px;
+}
+.rp-next-icon{font-size:16px;}
+.rp-next-date{
+  font-family:'Cormorant Garamond',serif;font-size:14px;
+  font-weight:700;color:var(--wood);
+}
+.rp-next-reason{font-size:10px;color:var(--text-3);margin-top:2px;letter-spacing:0.3px;}
+
+.rp-rec{
+  background:linear-gradient(135deg,#fff,var(--ivory));
+  border:1px solid var(--border);border-left:3px solid var(--gold);
+  border-radius:10px;padding:13px 15px;margin-bottom:8px;
+}
+.rp-rec-name{
+  font-family:'Cormorant Garamond',serif;font-size:15px;
+  font-weight:600;color:var(--wood);margin-bottom:4px;
+}
+.rp-rec-reason{font-size:12px;color:var(--text-2);line-height:1.75;}
+.rp-rec-interval{
+  display:inline-block;margin-top:7px;font-size:9px;
+  padding:3px 10px;border-radius:20px;letter-spacing:1px;
+  background:var(--gold-soft);color:var(--wood);font-weight:600;
+}
+
+.rp-closing{
+  font-size:13px;color:var(--text-2);line-height:2.05;
+  padding:16px 18px;border-left:3px solid var(--gold);
+  background:linear-gradient(135deg,var(--cream),var(--ivory));
+  border-radius:0 10px 10px 0;font-style:italic;
+  font-family:'Cormorant Garamond','Noto Sans KR',serif;
+}
+
+/* 로딩 */
+.loading{display:flex;align-items:center;justify-content:center;padding:32px;gap:10px;color:var(--text-3);font-size:12px;}
+.spin{
+  width:18px;height:18px;border:2px solid var(--border-d);
+  border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* 토스트 */
+.toast{
+  position:fixed;bottom:80px;left:50%;
+  transform:translateX(-50%) translateY(40px);
+  background:var(--wood);color:var(--cream);
+  padding:11px 22px;border-radius:30px;font-size:11px;
+  z-index:9999;transition:all .3s;pointer-events:none;
+  white-space:nowrap;box-shadow:var(--shadow);opacity:0;
+  letter-spacing:0.5px;
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* 애니메이션 */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.fade-up{animation:fadeUp .5s ease both;}
+
+/* Admin 버튼 */
+.admin-btn{
+  padding:5px 12px;border-radius:8px;font-size:10px;
+  border:1.5px solid var(--border);background:transparent;
+  color:var(--text-3);cursor:pointer;text-decoration:none;
+  font-family:'Cinzel',serif;letter-spacing:1.5px;font-weight:500;
+  transition:all .2s;
+}
+.admin-btn:hover{border-color:var(--wood);color:var(--wood);}
+</style>
+</head>
+<body class="lang-ko">
+
+<header class="header">
+  <div>
+    <div class="header-logo">OARO</div>
+    <div class="header-logo-sub">PLATINUM</div>
+  </div>
+  <div class="header-right">
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('ko')">KO</button>
+      <button class="lang-btn" onclick="setLang('cn')">中</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+    <a class="admin-btn" href="medibridge_admin.html">ADMIN</a>
+  </div>
+</header>
+
+<!-- 1. 언어 선택 화면 -->
+<div id="lang-screen">
+  <div class="lang-hero fade-up">
+    <div class="lang-hero-en">Patient Portal</div>
+    <div class="lang-hero-logo">OARO</div>
+    <div class="lang-hero-platinum">PLATINUM</div>
+    <div class="lang-hero-divider"></div>
+    <div class="lang-hero-sub">Dermatology · 皮肤科</div>
+  </div>
+
+  <div class="lang-title ko fade-up" style="animation-delay:.1s">언어를 선택해 주세요</div>
+  <div class="lang-title cn fade-up" style="animation-delay:.1s">请选择您的语言</div>
+  <div class="lang-title en fade-up" style="animation-delay:.1s">Please select your language</div>
+
+  <div class="lang-title-cn ko fade-up" style="animation-delay:.15s">请选择您的语言 · Select Language</div>
+  <div class="lang-title-cn cn fade-up" style="animation-delay:.15s">언어를 선택해 주세요 · Select Language</div>
+  <div class="lang-title-cn en fade-up" style="animation-delay:.15s">언어를 선택해 주세요 · 请选择您的语言</div>
+
+  <div class="lang-cards fade-up" style="animation-delay:.2s">
+    <div class="lang-card" onclick="chooseLang('ko')">
+      <span class="lang-card-flag">🇰🇷</span>
+      <div class="lang-card-name">한국어</div>
+      <div class="lang-card-sub">KOREAN</div>
+    </div>
+    <div class="lang-card" onclick="chooseLang('cn')">
+      <span class="lang-card-flag">🇨🇳</span>
+      <div class="lang-card-name">中文</div>
+      <div class="lang-card-sub">CHINESE</div>
+    </div>
+    <div class="lang-card" onclick="chooseLang('en')">
+      <span class="lang-card-flag">🇺🇸</span>
+      <div class="lang-card-name">English</div>
+      <div class="lang-card-sub">ENGLISH</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 로그인 화면 -->
+<div id="login-screen">
+  <div class="login-card fade-up">
+    <div class="login-card-top">
+      <div class="login-logo">OARO</div>
+      <div class="login-logo-sub">PLATINUM</div>
+      <div class="login-card-title ko">환영합니다</div>
+      <div class="login-card-title cn">欢迎光临</div>
+      <div class="login-card-title en">Welcome</div>
+      <div class="login-card-desc ko">차트번호와 인증 코드로 로그인해 주세요</div>
+      <div class="login-card-desc cn">请使用病历号和验证码登录</div>
+      <div class="login-card-desc en">Please log in with your chart number and verification code</div>
+    </div>
+    <div class="login-card-body">
+      <label class="field-label ko">차트번호</label>
+      <label class="field-label cn">病历号码</label>
+      <label class="field-label en">Chart Number</label>
+      <input class="field-input" id="l-chart" placeholder="OARO-2026-001"
+        autocomplete="off" oninput="this.value=this.value.toUpperCase()">
+
+      <label class="field-label">
+        <span class="ko">인증 코드</span>
+        <span class="cn">验证码</span>
+        <span class="en">Verification Code</span>
+      </label>
+      <input class="field-input code-input" id="l-code"
+        placeholder="000000" maxlength="6" inputmode="numeric"
+        onkeydown="if(event.key==='Enter')doLogin()">
+
+      <button class="login-btn" id="login-btn" onclick="doLogin()">
+        <span class="ko">로그인</span>
+        <span class="cn">登录</span>
+        <span class="en">Login</span>
+      </button>
+      <div class="login-err" id="login-err"></div>
+      <div class="login-note">
+        <span class="ko">📱 인증 코드는 위챗 또는 카카오톡으로 전달됩니다.<br>코드가 없으시면 오아로 피부과로 문의해 주세요.</span>
+        <span class="cn">📱 验证码将通过微信发送给您。<br>如未收到，请联系OARO皮肤科。</span>
+        <span class="en">📱 Your verification code will be sent via KakaoTalk or WeChat.<br>Please contact OARO Dermatology if you need assistance.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 포털 메인 -->
+<div id="portal-screen">
+  <div class="welcome">
+    <div class="welcome-inner">
+      <div class="welcome-label">OARO PLATINUM · PATIENT PORTAL</div>
+      <div class="welcome-greet">
+        <span class="ko">안녕하세요</span>
+        <span class="cn">您好</span>
+        <span class="en">Hello</span>
+      </div>
+      <div class="welcome-name" id="w-name"></div>
+      <div class="welcome-sub" id="w-sub"></div>
+      <div class="welcome-chips" id="w-chips"></div>
+    </div>
+  </div>
+
+  <div class="portal-body">
+
+    <!-- 내원 이력 -->
+    <div class="p-card fade-up">
+      <div class="p-card-header">
+        <div class="p-card-title">
+          <span class="p-card-title-icon">I.</span>
+          <span class="ko">내원 및 시술 이력</span>
+          <span class="cn">就诊及治疗记录</span>
+          <span class="en">Visit & Treatment History</span>
+        </div>
+      </div>
+      <div class="p-card-body" id="visits-body">
+        <div class="loading"><div class="spin"></div></div>
+      </div>
+    </div>
+
+    <!-- 케어 일정 -->
+    <div class="p-card fade-up" style="animation-delay:.1s">
+      <div class="p-card-header">
+        <div class="p-card-title">
+          <span class="p-card-title-icon">II.</span>
+          <span class="ko">다음 케어 일정</span>
+          <span class="cn">下次护理计划</span>
+          <span class="en">Next Care Schedule</span>
+        </div>
+      </div>
+      <div class="p-card-body" id="care-body">
+        <div class="loading"><div class="spin"></div></div>
+      </div>
+    </div>
+
+    <!-- 병원 안내 -->
+    <div class="p-card fade-up" style="animation-delay:.2s">
+      <div class="p-card-header">
+        <div class="p-card-title">
+          <span class="p-card-title-icon">III.</span>
+          <span class="ko">병원 안내</span>
+          <span class="cn">医院信息</span>
+          <span class="en">Clinic Information</span>
+        </div>
+      </div>
+      <div class="p-card-body">
+        <div class="info-row">
+          <div class="info-icon">⌂</div>
+          <div class="info-content">
+            <div class="info-title">
+              <span class="ko">오아로 피부과의원 청량리점</span>
+              <span class="cn">OARO皮肤科 清凉里分店</span>
+              <span class="en">OARO Dermatology · Cheongnyangni</span>
+            </div>
+            <div class="info-sub">Platinum Aesthetic & Medical Care</div>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="info-icon">✦</div>
+          <div class="info-content">
+            <div class="info-title">
+              <span class="ko">피부과 전문의 직접 시술</span>
+              <span class="cn">皮肤科专科医生亲自治疗</span>
+              <span class="en">Board-Certified Dermatologist</span>
+            </div>
+            <div class="info-sub">
+              <span class="ko">조민결 · 이미영 · 박은정 · 이예림 원장</span>
+              <span class="cn">曺珉結 · 李美英 · 朴恩貞 · 李藝林</span>
+              <span class="en">Dr. Cho · Dr. Lee · Dr. Park · Dr. Lee</span>
+            </div>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="info-icon">◎</div>
+          <div class="info-content">
+            <div class="info-title">
+              <span class="ko">결제 안내</span>
+              <span class="cn">付款方式</span>
+              <span class="en">Payment</span>
+            </div>
+            <div class="info-sub">
+              <span class="ko">알리페이 · 위챗페이 · 신용카드</span>
+              <span class="cn">支付宝 · 微信支付 · 信用卡</span>
+              <span class="en">Alipay · WeChat Pay · Credit Card</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <button class="logout-fab" onclick="doLogout()">
+    <span class="ko">로그아웃</span>
+    <span class="cn">退出</span>
+    <span class="en">Logout</span>
+  </button>
+</div>
+
+<!-- 리포트 시트 -->
+<div class="report-overlay" id="report-overlay">
+  <div class="report-sheet">
+    <div class="report-sheet-header">
+      <div class="report-sheet-title" id="rs-title">Treatment Report</div>
+      <button class="report-close" onclick="closeReport()">✕</button>
+    </div>
+    <div class="report-sheet-lang">
+      <button class="report-lang-btn active" onclick="switchReportLang('ko')">🇰🇷 한국어</button>
+      <button class="report-lang-btn" onclick="switchReportLang('cn')">🇨🇳 中文</button>
+      <button class="report-lang-btn" onclick="switchReportLang('en')">🇺🇸 English</button>
+    </div>
+    <div class="report-body" id="rs-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://nbpijsjtkgkapvefibyh.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5icGlqc2p0a2drYXB2ZWZpYnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1ODE5ODIsImV4cCI6MjA5MzE1Nzk4Mn0.MhJmztryUxwUbi5rxwZ-8PFp4obDgANxfZ8KvYnhy0E';
+const SB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentLang = 'ko';
+let currentPatient = null;
+let currentReport = null;
+let reportLang = 'ko';
+
+function setLang(lang) {
+  currentLang = lang;
+  document.body.className = 'lang-'+lang;
+  document.querySelectorAll('.lang-btn').forEach((b,i)=>
+    b.classList.toggle('active',(i===0&&lang==='ko')||(i===1&&lang==='cn')||(i===2&&lang==='en')));
+  updateWelcomeSub();
+  if (currentReport) renderReport(currentReport);
+}
+
+function chooseLang(lang) {
+  setLang(lang);
+  setTimeout(() => {
+    document.getElementById('lang-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }, 200);
+}
+
+async function doLogin() {
+  const chart = document.getElementById('l-chart').value.trim().toUpperCase();
+  const code  = document.getElementById('l-code').value.trim();
+  const err   = document.getElementById('login-err');
+  const btn   = document.getElementById('login-btn');
+  err.textContent = '';
+
+  if (!chart) {
+    err.textContent = currentLang==='ko'?'차트번호를 입력해 주세요':currentLang==='cn'?'请输入病历号':'Please enter your chart number';
+    return;
+  }
+  if (!code||code.length!==6) {
+    err.textContent = currentLang==='ko'?'6자리 인증 코드를 입력해 주세요':currentLang==='cn'?'请输入6位验证码':'Please enter the 6-digit code';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = currentLang==='ko'?'확인 중...':currentLang==='cn'?'验证中...':'Verifying...';
+
+  try {
+    const { data, error } = await SB.rpc('verify_portal_code', {
+      p_chart: chart, p_code: code,
+    });
+    if (error) throw error;
+
+    if (!data?.success) {
+      err.textContent = currentLang==='ko'
+        ? (data?.message_ko || '코드가 올바르지 않거나 만료되었습니다.')
+        : currentLang==='cn'
+        ? (data?.message_cn || '验证码不正确或已过期。')
+        : 'Invalid or expired code. Please request a new one.';
+      return;
+    }
+    currentPatient = data;
+    showPortal(data);
+  } catch(e) {
+    err.textContent = currentLang==='ko'?'오류가 발생했습니다.':currentLang==='cn'?'发生错误。':'An error occurred.';
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<span class="ko">로그인</span><span class="cn">登录</span><span class="en">Login</span>`;
+    setLang(currentLang);
+  }
+}
+
+async function showPortal(patient) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('portal-screen').style.display = 'block';
+
+  document.getElementById('w-name').textContent = patient.name;
+  updateWelcomeSub();
+
+  const nat = patient.nationality || '';
+  document.getElementById('w-chips').innerHTML = `
+    <div class="welcome-chip">${nat==='중국'?'🇨🇳 中国':nat==='한국'?'🇰🇷 한국':nat==='미국'?'🇺🇸 USA':nat}</div>
+    <div class="welcome-chip">${patient.chart_number}</div>`;
+
+  await Promise.all([
+    loadVisits(patient.chart_number),
+    loadCare(patient.chart_number),
+  ]);
+}
+
+function updateWelcomeSub() {
+  const el = document.getElementById('w-sub');
+  if (!el) return;
+  el.textContent = currentLang==='ko'
+    ? '오늘도 빛나는 하루가 되시길 바랍니다 ✦'
+    : currentLang==='cn'
+    ? '愿您今天闪耀如初 ✦'
+    : 'Wishing you a radiant day ✦';
+}
+
+async function loadVisits(chart) {
+  const body = document.getElementById('visits-body');
+  try {
+    const { data } = await SB.from('visits').select('*')
+      .eq('chart_number', chart)
+      .order('visit_date', { ascending: false });
+
+    if (!data?.length) {
+      body.innerHTML = `<div class="empty-state"><div class="empty-icon">✦</div>
+        <div class="empty-text ko">아직 내원 기록이 없습니다</div>
+        <div class="empty-text cn">暂无就诊记录</div>
+        <div class="empty-text en">No visit records yet</div></div>`;
+      return;
+    }
+
+    body.innerHTML = data.map(v => {
+      const chips = (v.treatments||[]).map(t=>`<span class="visit-tag">${t}</span>`).join('');
+      const hasPub = v.feedback_status === '피드백완료';
+      return `
+        <div class="visit-item">
+          <div class="visit-top">
+            <div class="visit-date">${v.visit_date||'-'}</div>
+            <div class="visit-doctor">
+              <span class="ko">${v.doctor||''} 원장</span>
+              <span class="cn">${v.doctor||''} 院长</span>
+              <span class="en">Dr. ${v.doctor||''}</span>
+            </div>
+          </div>
+          ${chips?`<div class="visit-tags">${chips}</div>`:''}
+          ${v.next_care_date?`<div class="visit-next">⏱
+            <span class="ko">다음 권장 방문일: <b>${v.next_care_date}</b></span>
+            <span class="cn">下次建议就诊日: <b>${v.next_care_date}</b></span>
+            <span class="en">Next visit: <b>${v.next_care_date}</b></span>
+          </div>`:''}
+          ${hasPub
+            ? `<button class="report-btn" onclick="openReport('${v.id}','${v.visit_date||''}')">
+                <span class="ko">진료 리포트 보기</span>
+                <span class="cn">查看诊疗报告</span>
+                <span class="en">View Report</span>
+               </button>`
+            : `<button class="report-btn pending" disabled>
+                <span class="ko">리포트 준비 중</span>
+                <span class="cn">报告准备中</span>
+                <span class="en">Report in preparation</span>
+               </button>`}
+        </div>`;
+    }).join('');
+  } catch(e) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-text">오류가 발생했습니다</div></div>`;
+  }
+}
+
+async function loadCare(chart) {
+  const body = document.getElementById('care-body');
+  try {
+    // ── 1. 공개된 리포트들에서 케어 정보 추출 ──
+    const { data: reports } = await SB.from('reports')
+      .select('id, visit_id, treatments_ko, treatments_cn, recommendations_ko, recommendations_cn, created_at')
+      .eq('chart_number', chart)
+      .eq('is_published', true)
+      .order('created_at', { ascending: false });
+
+    const parse = v => {
+      try { return typeof v==='string' ? JSON.parse(v||'[]') : (v||[]); }
+      catch { return []; }
+    };
+
+    // 시술 → 권장 재방문일을 yyyy-mm-dd로 변환
+    const parseDate = (str) => {
+      if (!str) return null;
+      // "2026년 7월 15일" / "2026年 7月 15日" 형식
+      const m = String(str).match(/(\d{4})[년年]\s*(\d{1,2})[월月]\s*(\d{1,2})/);
+      if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+      // ISO 형식
+      const d = new Date(str);
+      return isNaN(d) ? null : d;
+    };
+
+    const careItems = [];
+    const seen = new Set();
+
+    if (reports?.length) {
+      // 가장 최근 리포트만 사용 (이전 리포트는 이미 시술받은 것으로 간주)
+      const latest = reports[0];
+      const treatsKo = parse(latest.treatments_ko);
+      const treatsCn = parse(latest.treatments_cn);
+      const recsKo   = parse(latest.recommendations_ko);
+      const recsCn   = parse(latest.recommendations_cn);
+
+      // 시술별 다음 권장일
+      treatsKo.forEach((t, i) => {
+        if (!t.nextVisit) return;
+        const date = parseDate(t.nextVisit);
+        if (!date) return;
+        const key = (t.name || '') + (t.nextVisit || '');
+        if (seen.has(key)) return;
+        seen.add(key);
+        const tCn = treatsCn[i] || {};
+        careItems.push({
+          name:      t.name || '',
+          nameCn:    tCn.name || t.name || '',
+          nextDate:  date,
+          nextDateStr: t.nextVisit,
+          nextDateStrCn: tCn.nextVisit || t.nextVisit,
+          reason:    t.nextReason || '',
+          reasonCn:  tCn.nextReason || t.nextReason || '',
+          source:    'treatment',
+        });
+      });
+
+      // 추천 시술
+      recsKo.forEach((rec, i) => {
+        const recCn = recsCn[i] || {};
+        const key = (rec.name || '') + 'rec';
+        if (seen.has(key)) return;
+        seen.add(key);
+        careItems.push({
+          name:      rec.name || '',
+          nameCn:    recCn.name || rec.name || '',
+          interval:  rec.interval || '',
+          intervalCn: recCn.interval || rec.interval || '',
+          reason:    rec.reason || '',
+          reasonCn:  recCn.reason || rec.reason || '',
+          source:    'recommendation',
+        });
+      });
+    }
+
+    if (!careItems.length) {
+      body.innerHTML = `<div class="empty-state"><div class="empty-icon">✦</div>
+        <div class="empty-text ko">예정된 케어 일정이 없습니다</div>
+        <div class="empty-text cn">暂无预定护理计划</div>
+        <div class="empty-text en">No scheduled care appointments</div></div>`;
+      return;
+    }
+
+    // 날짜순 정렬 (날짜 있는 항목 먼저, 추천은 뒤로)
+    careItems.sort((a, b) => {
+      if (a.nextDate && b.nextDate) return a.nextDate - b.nextDate;
+      if (a.nextDate) return -1;
+      if (b.nextDate) return 1;
+      return 0;
+    });
+
+    const today = new Date();
+    body.innerHTML = careItems.map(c => {
+      // 추천 시술 (날짜 없음)
+      if (c.source === 'recommendation') {
+        return `
+          <div class="care-row">
+            <div class="care-dot ok"></div>
+            <div class="care-info">
+              <div class="care-name">
+                <span class="ko">${c.name} <span style="font-size:10px;color:var(--gold);font-weight:500;">· 추천</span></span>
+                <span class="cn">${c.nameCn} <span style="font-size:10px;color:var(--gold);font-weight:500;">· 推荐</span></span>
+                <span class="en">${c.name} <span style="font-size:10px;color:var(--gold);font-weight:500;">· Recommended</span></span>
+              </div>
+              <div class="care-date">
+                <span class="ko">${c.interval ? '권장 주기: ' + c.interval : '상담 후 결정'}</span>
+                <span class="cn">${c.intervalCn ? '建议周期: ' + c.intervalCn : '咨询后决定'}</span>
+                <span class="en">${c.interval ? 'Cycle: ' + c.interval : 'After consultation'}</span>
+              </div>
+            </div>
+            <div class="care-badge ok" style="background:rgba(201,168,118,0.12);color:var(--wood);">
+              <span class="ko">신규</span>
+              <span class="cn">新</span>
+              <span class="en">New</span>
+            </div>
+          </div>`;
+      }
+
+      // 다음 시술 (날짜 있음)
+      const days = Math.round((c.nextDate - today) / 86400000);
+      const cls = days < 0 ? 'over' : days <= 14 ? 'soon' : 'ok';
+      const lKo = days < 0 ? `${Math.abs(days)}일 경과` : days === 0 ? '오늘' : `${days}일 후`;
+      const lCn = days < 0 ? `已过${Math.abs(days)}天` : days === 0 ? '今天' : `${days}天后`;
+      const lEn = days < 0 ? `${Math.abs(days)}d overdue` : days === 0 ? 'Today' : `In ${days}d`;
+
+      return `
+        <div class="care-row">
+          <div class="care-dot ${cls}"></div>
+          <div class="care-info">
+            <div class="care-name">
+              <span class="ko">${c.name}</span>
+              <span class="cn">${c.nameCn}</span>
+              <span class="en">${c.name}</span>
+            </div>
+            <div class="care-date">
+              <span class="ko">권장일: ${c.nextDateStr}${c.reason?' · '+c.reason:''}</span>
+              <span class="cn">建议日: ${c.nextDateStrCn}${c.reasonCn?' · '+c.reasonCn:''}</span>
+              <span class="en">${c.nextDateStr}${c.reason?' · '+c.reason:''}</span>
+            </div>
+          </div>
+          <div class="care-badge ${cls}">
+            <span class="ko">${lKo}</span>
+            <span class="cn">${lCn}</span>
+            <span class="en">${lEn}</span>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    console.error('loadCare 오류:', e);
+    body.innerHTML = `<div class="empty-state"><div class="empty-text">오류가 발생했습니다</div></div>`;
+  }
+}
+
+async function openReport(visitId, visitDate) {
+  document.getElementById('rs-title').textContent =
+    visitDate + (currentLang==='ko'?' 진료 리포트':currentLang==='cn'?' 诊疗报告':' Treatment Report');
+  document.getElementById('rs-body').innerHTML = '<div class="loading"><div class="spin"></div></div>';
+  document.getElementById('report-overlay').classList.add('open');
+  reportLang = currentLang;
+  document.querySelectorAll('.report-lang-btn').forEach((b,i)=>
+    b.classList.toggle('active',(i===0&&reportLang==='ko')||(i===1&&reportLang==='cn')||(i===2&&reportLang==='en')));
+
+  try {
+    const { data } = await SB.from('reports').select('*')
+      .eq('visit_id', visitId).eq('is_published', true).single();
+
+    if (!data) {
+      document.getElementById('rs-body').innerHTML = `
+        <div class="empty-state"><div class="empty-icon">✦</div>
+          <div class="empty-text ko">리포트를 불러올 수 없습니다</div>
+          <div class="empty-text cn">无法加载报告</div>
+          <div class="empty-text en">Unable to load report</div>
+        </div>`;
+      return;
+    }
+    currentReport = data;
+    renderReport(data);
+    SB.rpc('log_report_view',{p_report_id:data.id,p_lang:reportLang}).catch(()=>{});
+  } catch(e) { console.error(e); }
+}
+
+function switchReportLang(lang) {
+  reportLang = lang;
+  document.querySelectorAll('.report-lang-btn').forEach((b,i)=>
+    b.classList.toggle('active',(i===0&&lang==='ko')||(i===1&&lang==='cn')||(i===2&&lang==='en')));
+  if (currentReport) renderReport(currentReport);
+}
+
+function renderReport(data) {
+  const isKo = reportLang === 'ko';
+  const isCn = reportLang === 'cn';
+  const parse = v => { try{return typeof v==='string'?JSON.parse(v||'[]'):(v||[]);}catch{return[];} };
+
+  const r = {
+    greeting:        isKo ? data.greeting_ko : isCn ? data.greeting_cn : data.greeting_ko,
+    overview:        isKo ? data.overview_ko : isCn ? data.overview_cn : data.overview_ko,
+    closing:         isKo ? data.closing_ko  : isCn ? data.closing_cn  : data.closing_ko,
+    treatments:      parse(isKo ? data.treatments_ko : isCn ? data.treatments_cn : data.treatments_ko),
+    recommendations: parse(isKo ? data.recommendations_ko : isCn ? data.recommendations_cn : data.recommendations_ko),
+  };
+
+  const L = {
+    greeting: isKo?'인사말':isCn?'问候语':'Greeting',
+    overview: isKo?'종합 소견':isCn?'综合诊断':'Overview',
+    treatments: isKo?'시술별 안내':isCn?'各项治疗说明':'Treatment Details',
+    recommend: isKo?'향후 추천 시술':isCn?'后续推荐疗程':'Recommended Treatments',
+    rec_desc: isKo?'이번에는 진행하지 않았지만 도움이 될 시술들을 안내드립니다.':isCn?'本次未进行，但为您推荐以下有益疗程。':'Not performed this visit, but recommended for future consideration.',
+    cycle: isKo?'권장 주기':isCn?'建议周期':'Cycle',
+  };
+
+  const treatHtml = r.treatments.map((t,i) => `
+    <div class="rp-treat">
+      <div class="rp-treat-title"><div class="rp-num">${i+1}</div>${t.name||''}</div>
+      ${t.detail?`<div class="rp-text" style="font-size:12px;margin-bottom:10px;">${t.detail}</div>`:''}
+      ${(t.cautions||[]).map(c=>`<div class="rp-caution">${c}</div>`).join('')}
+      ${t.nextVisit?`<div class="rp-next">
+        <div class="rp-next-icon">⌛</div>
+        <div>
+          <div class="rp-next-date">${t.nextVisit}</div>
+          <div class="rp-next-reason">${t.nextReason||''}</div>
+        </div></div>`:''}
+    </div>`).join('');
+
+  const recHtml = r.recommendations?.length ? `
+    <div class="rp-sec">
+      <div class="rp-label">${L.recommend}</div>
+      <p style="font-size:12px;color:var(--text-3);margin-bottom:12px;font-style:italic;">${L.rec_desc}</p>
+      ${r.recommendations.map(rec=>`
+        <div class="rp-rec">
+          <div class="rp-rec-name">${rec.name||''}</div>
+          <div class="rp-rec-reason">${rec.reason||''}</div>
+          ${rec.interval?`<span class="rp-rec-interval">${L.cycle} · ${rec.interval}</span>`:''}
+        </div>`).join('')}
+    </div>` : '';
+
+  document.getElementById('rs-body').innerHTML = `
+    ${r.greeting?`<div class="rp-sec"><div class="rp-label">${L.greeting}</div><div class="rp-text">${r.greeting}</div></div>`:''}
+    ${r.overview?`<div class="rp-sec"><div class="rp-label">${L.overview}</div><div class="rp-text">${r.overview}</div></div>`:''}
+    ${treatHtml?`<div class="rp-sec"><div class="rp-label">${L.treatments}</div>${treatHtml}</div>`:''}
+    ${recHtml}
+    ${r.closing?`<div class="rp-sec"><div class="rp-closing">${r.closing}</div></div>`:''}
+    <div style="height:24px;"></div>`;
+}
+
+function closeReport() {
+  document.getElementById('report-overlay').classList.remove('open');
+  currentReport = null;
+}
+
+function doLogout() {
+  currentPatient = null; currentReport = null;
+  document.getElementById('portal-screen').style.display = 'none';
+  document.getElementById('lang-screen').style.display = 'flex';
+  ['l-chart','l-code'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  const err = document.getElementById('login-err');
+  if (err) err.textContent = '';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('report-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeReport();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,4859 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediBridge · 리포트 작성기</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Cinzel:wght@400;500;600&family=DM+Serif+Display&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --pink:#E8537A;--pink-d:#C4395A;--pink-l:#F07A99;
+  --pink-bg:#FFF0F5;--pink-bg2:#FFE4EE;
+  --text:#1A1A2E;--text-2:#4A4A6A;--text-3:#9090B0;
+  --border:#E4E6F0;--bg:#F7F8FC;--white:#FFFFFF;
+  --green:#22A06B;--green-bg:#E8F8F0;
+  --blue:#4C7EF4;--orange:#F0963A;--red:#E8574A;
+  --shadow-sm:0 1px 6px rgba(0,0,0,0.06);
+  --shadow:0 3px 14px rgba(0,0,0,0.08);
+  --shadow-md:0 6px 24px rgba(0,0,0,0.1);
+  --r:12px;
+}
+html,body{height:100%;font-family:'Noto Sans KR','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+
+/* ══ 전체 레이아웃 (3컬럼) ══ */
+.layout{
+  display:grid;
+  grid-template-columns:240px 1fr 380px;
+  height:100vh;overflow:hidden;
+}
+
+/* ══ 좌측 사이드바 ══ */
+.sidebar{
+  background:#fff;border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.sidebar-header{
+  padding:14px 16px 12px;
+  background:linear-gradient(135deg,var(--pink-bg),#fff);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.sidebar-logo{font-family:'Cinzel',serif;font-size:14px;color:var(--pink);letter-spacing:2px;font-weight:600;}
+.sidebar-sub{font-size:9px;color:var(--text-3);margin-top:2px;letter-spacing:0.5px;}
+
+/* 카테고리 탭 - 2열 그리드 */
+.cat-tabs{
+  padding:8px;
+  display:grid;grid-template-columns:1fr 1fr;gap:3px;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.cat-tab{
+  padding:5px 4px;border-radius:6px;font-size:10px;font-weight:500;
+  cursor:pointer;border:none;background:transparent;
+  color:var(--text-2);font-family:inherit;text-align:center;
+  transition:all .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cat-tab:hover{background:var(--pink-bg);color:var(--pink);}
+.cat-tab.active{background:var(--pink);color:#fff;font-weight:700;}
+
+/* 시술 목록 */
+.treatment-list{flex:1;overflow-y:auto;padding:6px 8px;}
+.treatment-list::-webkit-scrollbar{width:3px;}
+.treatment-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.treat-group{display:flex;flex-direction:column;gap:2px;}
+
+/* 시술 아이템 */
+.treat-item{
+  border-radius:8px;border:1.5px solid transparent;
+  background:var(--bg);transition:all .15s;overflow:hidden;
+}
+.treat-item:hover{background:var(--pink-bg);border-color:rgba(232,83,122,0.15);}
+.treat-item.selected{background:var(--pink-bg);border-color:var(--pink);}
+
+.treat-row{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 9px;cursor:pointer;
+}
+.treat-info{flex:1;min-width:0;}
+.treat-name{
+  font-size:11px;font-weight:600;color:var(--text);
+  line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.treat-item.selected .treat-name{color:var(--pink);}
+.treat-cn{
+  font-size:9px;color:var(--text-3);margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.treat-item.selected .treat-cn{color:var(--pink-l);}
+.treat-check-icon{
+  width:18px;height:18px;border-radius:50%;flex-shrink:0;
+  border:1.5px solid var(--border);background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;transition:all .15s;
+}
+.treat-item.selected .treat-check-icon{
+  background:var(--pink);border-color:var(--pink);color:#fff;
+}
+
+/* 인라인 옵션 패널 */
+.treat-opts-panel{
+  padding:8px 10px 10px;
+  border-top:1px solid rgba(232,83,122,0.15);
+  background:rgba(232,83,122,0.03);
+}
+.treat-opt-row{
+  display:flex;align-items:center;gap:6px;
+  margin-bottom:6px;flex-wrap:wrap;
+}
+.treat-opt-row:last-child{margin-bottom:0;}
+.treat-opt-label{
+  font-size:10px;color:var(--text-3);font-weight:600;
+  white-space:nowrap;min-width:36px;
+}
+.treat-opt-input{
+  width:72px;padding:4px 7px;
+  border:1.5px solid var(--border);border-radius:6px;
+  background:#fff;color:var(--text);font-size:11px;
+  font-family:inherit;outline:none;transition:border-color .2s;
+}
+.treat-opt-input:focus{border-color:var(--pink);}
+.treat-opt-unit{font-size:10px;color:var(--text-3);}
+.treat-opt-select{
+  flex:1;padding:4px 6px;
+  border:1.5px solid var(--border);border-radius:6px;
+  background:#fff;color:var(--text);font-size:10px;
+  font-family:inherit;outline:none;transition:border-color .2s;
+  max-width:160px;
+}
+.treat-opt-select:focus{border-color:var(--pink);}
+
+/* ECM 멀티체크 */
+.treat-multicheck{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.treat-chip{
+  padding:3px 8px;border-radius:20px;font-size:10px;
+  cursor:pointer;border:1.5px solid var(--border);
+  background:#fff;color:var(--text-2);font-family:inherit;transition:all .15s;
+}
+.treat-chip:hover{border-color:rgba(232,83,122,0.3);color:var(--pink);}
+.treat-chip.on{background:var(--pink-bg);border-color:var(--pink);color:var(--pink);}
+
+/* ══ 중앙 메인 폼 ══ */
+.main{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+.main-header{
+  padding:12px 18px;background:#fff;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.main-title{font-family:'Cinzel',serif;font-size:14px;color:var(--pink);letter-spacing:2px;font-weight:600;}
+.step-indicator{display:flex;align-items:center;gap:5px;}
+.step{
+  width:24px;height:24px;border-radius:50%;
+  border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--text-3);transition:all .2s;
+}
+.step.active{border-color:var(--pink);color:var(--pink);background:var(--pink-bg);}
+.step.done{border-color:var(--green);color:var(--green);background:var(--green-bg);}
+.step-line{width:16px;height:2px;background:var(--border);border-radius:1px;}
+
+/* 폼 스크롤 영역 */
+.form-scroll{flex:1;overflow-y:auto;padding:14px 16px;}
+.form-scroll::-webkit-scrollbar{width:3px;}
+.form-scroll::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* 폼 섹션 */
+.form-section{
+  background:#fff;border:1px solid var(--border);
+  border-radius:var(--r);padding:14px 16px;
+  margin-bottom:12px;box-shadow:var(--shadow-sm);
+}
+.form-section-title{
+  font-size:10px;font-weight:700;color:var(--pink);
+  letter-spacing:1.5px;text-transform:uppercase;
+  font-family:'Cinzel',serif;margin-bottom:12px;
+  padding-bottom:8px;border-bottom:1px solid var(--border);
+}
+
+/* 환자 정보 그리드 */
+.patient-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field.full{grid-column:1/-1;}
+.field-label{font-size:11px;font-weight:600;color:var(--text-2);}
+.field-input,.field-select{
+  padding:8px 11px;border:1.5px solid var(--border);border-radius:8px;
+  background:var(--bg);color:var(--text);font-family:inherit;
+  font-size:12px;outline:none;transition:all .2s;width:100%;
+}
+.field-input:focus,.field-select:focus{
+  border-color:var(--pink);background:#fff;
+  box-shadow:0 0 0 3px rgba(232,83,122,0.08);
+}
+.field-input::placeholder{color:var(--text-3);}
+.field-select option{background:#fff;color:var(--text);}
+.field-textarea{
+  padding:8px 11px;border:1.5px solid var(--border);border-radius:8px;
+  background:var(--bg);color:var(--text);font-family:inherit;
+  font-size:12px;outline:none;transition:all .2s;width:100%;
+  resize:vertical;min-height:64px;line-height:1.7;
+}
+.field-textarea:focus{border-color:var(--pink);background:#fff;box-shadow:0 0 0 3px rgba(232,83,122,0.08);}
+.field-textarea::placeholder{color:var(--text-3);}
+
+/* 칩 토글 (피부타입/고민) */
+.chip-group{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px;}
+.chip-toggle{
+  padding:4px 11px;border-radius:20px;font-size:11px;font-weight:500;
+  cursor:pointer;border:1.5px solid var(--border);background:#fff;
+  color:var(--text-2);font-family:inherit;transition:all .15s;
+}
+.chip-toggle:hover{border-color:rgba(232,83,122,0.3);color:var(--pink);}
+.chip-toggle.on{background:var(--pink);border-color:var(--pink);color:#fff;}
+.concern-category-label{
+  font-size:10px;color:var(--text-3);font-weight:600;
+  margin:8px 0 4px;letter-spacing:0.5px;
+}
+.skin-group,.concern-group{margin-bottom:2px;}
+
+/* 선택된 시술 요약 */
+.selected-summary{display:flex;flex-wrap:wrap;gap:6px;min-height:28px;align-items:center;}
+.selected-badge{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 10px;background:var(--pink-bg);
+  border:1.5px solid rgba(232,83,122,0.25);
+  border-radius:20px;font-size:11px;color:var(--pink);font-weight:600;
+}
+.selected-badge-remove{
+  width:14px;height:14px;border-radius:50%;
+  background:rgba(232,83,122,0.2);border:none;
+  color:var(--pink);cursor:pointer;font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:inherit;line-height:1;padding:0;
+}
+.selected-badge-remove:hover{background:var(--pink);color:#fff;}
+.empty-selected{font-size:12px;color:var(--text-3);}
+
+/* 추천 시술 */
+.rec-section{border-top:1px dashed var(--border);margin-top:10px;padding-top:10px;}
+.rec-label{font-size:10px;font-weight:600;color:var(--text-3);margin-bottom:6px;}
+.rec-list-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 10px;background:var(--bg);
+  border-radius:7px;margin-bottom:4px;
+  font-size:11px;color:var(--text-2);border:1px solid var(--border);
+}
+.rec-add-btn{
+  padding:4px 10px;border-radius:6px;font-size:10px;font-weight:600;
+  border:1.5px solid rgba(232,83,122,0.3);background:var(--pink-bg);
+  color:var(--pink);cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.rec-add-btn:hover{background:var(--pink);color:#fff;}
+.rec-dropdown{
+  position:absolute;background:#fff;border:1.5px solid var(--border);
+  border-radius:10px;box-shadow:var(--shadow-md);z-index:100;
+  max-height:200px;overflow-y:auto;min-width:220px;
+}
+.rec-option{
+  padding:8px 13px;font-size:12px;cursor:pointer;
+  border-bottom:1px solid var(--border);color:var(--text-2);transition:background .1s;
+}
+.rec-option:last-child{border-bottom:none;}
+.rec-option:hover{background:var(--pink-bg);color:var(--pink);}
+
+/* 생성 버튼 바 */
+.generate-bar{padding:12px 16px;background:#fff;border-top:1px solid var(--border);flex-shrink:0;}
+.generate-btn{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--pink),var(--pink-d));
+  border:none;border-radius:10px;
+  font-size:13px;font-weight:700;color:#fff;cursor:pointer;
+  font-family:'Cinzel',serif;letter-spacing:2px;
+  transition:all .25s;box-shadow:0 5px 18px rgba(232,83,122,0.32);
+}
+.generate-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,83,122,0.42);}
+.generate-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.generate-btn.loading{background:linear-gradient(135deg,var(--text-3),var(--text-2));box-shadow:none;}
+
+/* ══ 우측 미리보기 패널 ══ */
+aside{
+  background:#fff;border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.preview-header{
+  padding:12px 16px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--pink-bg),#fff);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.preview-title{font-family:'Cinzel',serif;font-size:12px;color:var(--pink);letter-spacing:2px;font-weight:600;}
+.preview-lang{display:flex;border:1.5px solid var(--border);border-radius:20px;overflow:hidden;}
+.preview-lang-btn,.plang-btn{
+  padding:3px 11px;font-size:11px;font-weight:600;
+  border:none;background:transparent;color:var(--text-3);
+  cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.preview-lang-btn.active,.plang-btn.active{background:var(--pink);color:#fff;}
+
+.preview-body{overflow-y:auto;flex:1;padding:16px;}
+.preview-body::-webkit-scrollbar{width:3px;}
+.preview-body::-webkit-scrollbar-thumb{background:var(--border);}
+
+.preview-empty{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;height:100%;
+  color:var(--text-3);font-size:12px;text-align:center;gap:12px;
+}
+.preview-empty svg{width:38px;height:38px;stroke:var(--border);}
+
+/* 미리보기 컨텐츠 */
+.pv-header{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.pv-patient-name{font-size:18px;font-weight:700;color:var(--text);margin-bottom:3px;}
+.pv-meta{font-size:11px;color:var(--text-3);}
+.pv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.pv-chip{
+  padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;
+  background:var(--pink-bg);color:var(--pink);border:1px solid rgba(232,83,122,0.2);
+}
+.pv-section{margin-bottom:16px;}
+.pv-section-label{
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--pink);font-weight:700;margin-bottom:7px;font-family:'Cinzel',serif;
+}
+.pv-text{font-size:12px;color:var(--text-2);line-height:1.95;}
+.pv-treat-block{
+  background:var(--bg);border:1.5px solid var(--border);
+  border-radius:10px;padding:12px;margin-bottom:8px;
+}
+.pv-treat-title{
+  font-size:12px;font-weight:700;color:var(--text);
+  margin-bottom:7px;display:flex;align-items:center;gap:7px;
+}
+.pv-treat-num{
+  width:20px;height:20px;border-radius:50%;background:var(--pink);
+  color:#fff;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.pv-product-desc{font-size:11px;color:var(--blue);background:#EEF3FF;padding:4px 9px;border-radius:6px;margin-bottom:7px;}
+.pv-sub-label{font-size:10px;color:var(--text-3);font-weight:600;margin:7px 0 4px;}
+.pv-caution-item{
+  display:flex;align-items:flex-start;gap:5px;
+  font-size:11px;color:var(--text-2);line-height:1.7;margin-bottom:3px;
+}
+.pv-dot{width:4px;height:4px;border-radius:50%;background:var(--pink);flex-shrink:0;margin-top:6px;}
+.pv-next-visit{
+  display:flex;align-items:center;gap:8px;margin-top:8px;
+  padding:9px 11px;background:var(--pink-bg);
+  border:1px solid rgba(232,83,122,0.2);border-radius:8px;
+}
+.pv-next-date{font-size:12px;font-weight:700;color:var(--pink);}
+.pv-next-reason{font-size:11px;color:var(--text-3);margin-top:2px;}
+.pv-rec-block{
+  background:var(--green-bg);border:1.5px solid rgba(34,160,107,0.2);
+  border-radius:10px;padding:11px 13px;margin-bottom:7px;
+}
+.pv-rec-name{font-size:12px;font-weight:700;color:var(--green);margin-bottom:3px;}
+.pv-rec-reason{font-size:11px;color:var(--text-2);line-height:1.7;}
+.pv-rec-interval{
+  display:inline-block;margin-top:5px;font-size:10px;
+  padding:2px 8px;border-radius:20px;
+  background:#E8F8F0;border:1px solid rgba(34,160,107,0.2);color:var(--green);
+}
+.pv-closing{
+  font-size:12px;color:var(--text-2);line-height:1.95;
+  padding:12px;border-left:3px solid var(--pink);
+  background:var(--pink-bg);border-radius:0 8px 8px 0;
+}
+
+/* 저장 푸터 */
+.preview-footer{
+  padding:10px 14px;background:#fff;border-top:1px solid var(--border);
+  display:flex;gap:7px;flex-shrink:0;align-items:center;
+}
+.save-btn{
+  padding:8px 12px;border-radius:8px;font-size:11px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .2s;
+  border:1.5px solid var(--border);
+}
+.save-btn.primary{
+  flex:1;background:linear-gradient(135deg,var(--pink),var(--pink-d));
+  border-color:var(--pink);color:#fff;
+  box-shadow:0 4px 12px rgba(232,83,122,0.28);
+}
+.save-btn.primary:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(232,83,122,0.38);}
+.save-btn.secondary{background:#fff;color:var(--text-2);}
+.save-btn.secondary:hover{border-color:var(--pink);color:var(--pink);}
+.save-btn.download{background:#fff;color:var(--blue);border-color:rgba(76,126,244,0.3);}
+.save-btn.download:hover{background:#EEF3FF;border-color:var(--blue);}
+.save-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none!important;}
+.dl-icon{font-style:normal;}
+
+/* 직접 편집 패널 */
+#direct-edit-panel{flex-shrink:0;border-top:2px solid var(--border);max-height:260px;overflow-y:auto;}
+#direct-edit-panel::-webkit-scrollbar{width:3px;}
+#direct-edit-panel::-webkit-scrollbar-thumb{background:var(--border);}
+#direct-edit-panel textarea{
+  width:100%;background:var(--bg);border:1.5px solid var(--border);
+  color:var(--text);font-size:11px;border-radius:7px;
+  padding:7px 9px;resize:vertical;font-family:inherit;
+  line-height:1.7;outline:none;transition:border-color .2s;
+  min-height:56px;
+}
+#direct-edit-panel textarea:focus{border-color:var(--pink);background:#fff;}
+.edit-tab-btn{
+  flex:1;padding:8px;font-size:11px;font-weight:600;
+  border:none;cursor:pointer;font-family:inherit;
+  transition:all .15s;border-bottom:2px solid transparent;
+  color:var(--text-3);background:#fff;
+}
+.edit-tab-btn.active{color:var(--pink);border-bottom-color:var(--pink);background:var(--pink-bg);}
+
+/* 토스트 */
+.toast{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%) translateY(40px);
+  background:var(--text);color:#fff;padding:9px 20px;
+  border-radius:30px;font-size:12px;z-index:9999;
+  transition:all .3s;pointer-events:none;white-space:nowrap;
+  box-shadow:var(--shadow-md);opacity:0;
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* ECM 멀티체크 (구 방식 호환) */
+.ecm-area-chip{
+  padding:3px 9px;border-radius:20px;font-size:10px;cursor:pointer;
+  border:1.5px solid var(--border);background:#fff;color:var(--text-2);
+  font-family:inherit;transition:all .15s;
+}
+.ecm-area-chip:hover{border-color:rgba(232,83,122,0.3);color:var(--pink);}
+.ecm-area-chip.on{background:var(--pink-bg);border-color:var(--pink);color:var(--pink);}
+
+/* ── 생성 버튼 바 ── */
+.generate-bar{padding:12px 16px;background:#fff;border-top:1px solid var(--border);flex-shrink:0;}
+.generate-btn{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--pink),var(--pink-d));
+  border:none;border-radius:10px;
+  font-size:13px;font-weight:700;color:#fff;cursor:pointer;
+  font-family:'Cinzel',serif;letter-spacing:2px;
+  transition:all .25s;box-shadow:0 5px 18px rgba(232,83,122,0.32);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.generate-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,83,122,0.42);}
+.generate-btn:disabled,.generate-btn.loading{opacity:0.6;cursor:not-allowed;transform:none!important;background:linear-gradient(135deg,var(--text-3),var(--text-2));box-shadow:none;}
+.btn-spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none;}
+.generate-btn.loading .btn-spinner{display:block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.btn-text{}
+
+/* ── 추천 시술 검색 ── */
+.rec-search-wrap{position:relative;margin-bottom:8px;}
+.rec-search-input{
+  width:100%;padding:9px 12px;
+  border:1.5px solid var(--border);border-radius:8px;
+  background:var(--bg);color:var(--text);font-family:inherit;
+  font-size:12px;outline:none;transition:all .2s;
+}
+.rec-search-input:focus{border-color:var(--pink);background:#fff;box-shadow:0 0 0 3px rgba(232,83,122,0.08);}
+.rec-search-input::placeholder{color:var(--text-3);}
+.rec-empty{font-size:12px;color:var(--text-3);text-align:center;padding:16px 0;}
+
+/* ── 리포트 직접 편집 패널 (미리보기 하단) ── */
+#direct-edit-panel{flex-shrink:0;border-top:2px solid var(--border);max-height:280px;overflow-y:auto;}
+#direct-edit-panel::-webkit-scrollbar{width:3px;}
+#direct-edit-panel::-webkit-scrollbar-thumb{background:var(--border);}
+.edit-section-label{font-size:11px;color:var(--text-3);font-weight:600;margin:8px 0 5px;}
+#direct-edit-panel textarea{
+  width:100%;background:var(--bg);border:1.5px solid var(--border);
+  color:var(--text);font-size:11px;border-radius:7px;
+  padding:7px 9px;resize:vertical;font-family:inherit;
+  line-height:1.7;outline:none;transition:border-color .2s;
+  min-height:54px;margin-bottom:2px;
+}
+#direct-edit-panel textarea:focus{border-color:var(--pink);background:#fff;}
+.edit-tab-btn{
+  flex:1;padding:8px 6px;font-size:11px;font-weight:600;
+  border:none;cursor:pointer;font-family:inherit;
+  transition:all .15s;border-bottom:2px solid transparent;
+  color:var(--text-3);background:#fff;
+}
+.edit-tab-btn.active{color:var(--pink);border-bottom-color:var(--pink);background:var(--pink-bg);}
+.translate-btn{
+  padding:6px 14px;border-radius:7px;font-size:11px;font-weight:600;
+  border:1.5px solid rgba(76,126,244,0.3);background:#EEF3FF;
+  color:var(--blue);cursor:pointer;font-family:inherit;transition:all .15s;
+  white-space:nowrap;
+}
+.translate-btn:hover{background:var(--blue);color:#fff;}
+.translate-btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+/* ── 저장 상태 배너 ── */
+#save-status{padding:12px 14px;border-top:2px solid #C3E6CB;font-size:12px;flex-shrink:0;}
+
+
+/* ── 풀스크린 편집 모달 ── */
+#edit-modal-overlay{display:none;}
+#edit-modal-overlay.open{display:flex !important;}
+.edit-tab-btn-lg{
+  padding:9px 18px;border-radius:8px;font-size:12px;font-weight:600;
+  border:1.5px solid var(--border);background:#fff;color:var(--text-3);
+  cursor:pointer;font-family:inherit;transition:all .2s;
+}
+.edit-tab-btn-lg:hover{border-color:var(--pink);color:var(--pink);}
+.edit-tab-btn-lg.active{background:var(--pink);border-color:var(--pink);color:#fff;}
+.translate-btn-lg{
+  padding:8px 14px;border-radius:8px;font-size:11px;font-weight:600;
+  border:1.5px solid rgba(76,126,244,0.3);background:#EEF3FF;color:var(--blue);
+  cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap;
+}
+.translate-btn-lg:hover{background:var(--blue);color:#fff;}
+.translate-btn-lg:disabled{opacity:0.5;cursor:not-allowed;}
+.edit-sec-title{
+  font-size:13px;font-weight:700;color:var(--text);
+  margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;
+}
+.edit-sec-title:first-child{margin-top:0;}
+.edit-sec-hint{font-size:11px;font-weight:400;color:var(--text-3);}
+.edit-textarea-lg{
+  width:100%;min-height:90px;padding:14px 16px;
+  border:1.5px solid var(--border);border-radius:10px;background:#fff;
+  color:var(--text);font-family:'Noto Sans KR','Noto Sans SC',sans-serif;
+  font-size:14px;line-height:1.85;outline:none;
+  transition:all .2s;resize:vertical;letter-spacing:0.2px;
+}
+.edit-textarea-lg:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(232,83,122,0.1);}
+.edit-textarea-lg[rows="8"]{min-height:180px;}
+
+
+/* ── 시술 아이템 액션 버튼 (📌 시술 / ✦ 추천) ── */
+.treat-actions{display:flex;gap:4px;flex-shrink:0;}
+.treat-act-btn{
+  width:26px;height:26px;border-radius:7px;
+  border:1.5px solid var(--border);background:#fff;
+  color:var(--text-3);cursor:pointer;font-size:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:inherit;transition:all .15s;padding:0;
+}
+.treat-act-btn:hover{border-color:var(--pink);color:var(--pink);background:var(--pink-bg);}
+.treat-act-btn.on{background:var(--pink);border-color:var(--pink);color:#fff;}
+.treat-act-btn.rec{color:#9A8770;}
+.treat-act-btn.rec:hover{border-color:#5DB87A;color:#5DB87A;background:#E8F8F0;}
+.treat-act-btn.rec.on{background:#5DB87A;border-color:#5DB87A;color:#fff;}
+.treat-item.recommended{border-color:rgba(93,184,122,0.4);background:rgba(93,184,122,0.05);}
+.treat-item.recommended.selected{border-color:var(--pink);background:var(--pink-bg);}
+.treat-item.recommended .treat-name::after{content:' ✦';color:#5DB87A;font-size:10px;}
+
+</style>
+</head>
+<body>
+
+<div id="report-canvas-target"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="layout">
+
+<!-- ══════════════════════════════
+  사이드바: 시술 선택
+══════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">MediBridge</div>
+    <div class="sidebar-sub">OARO · 시술 데이터베이스</div>
+  </div>
+
+  <div class="cat-tabs" id="cat-tabs"></div>
+  <div class="treatment-list" id="treatment-list"></div>
+</aside>
+
+<!-- ══════════════════════════════
+  메인: 리포트 작성
+══════════════════════════════ -->
+<main class="main">
+  <div class="main-header">
+    <div class="main-title">Report Writer</div>
+    <div class="step-indicator">
+      <div class="step active" id="step-1">1</div>
+      <div class="step-line"></div>
+      <div class="step" id="step-2">2</div>
+      <div class="step-line"></div>
+      <div class="step" id="step-3">3</div>
+    </div>
+  </div>
+
+  <div class="form-scroll">
+  <!-- STEP 1: 환자 기본 정보 -->
+  <div class="form-section">
+    <div class="form-section-title">환자 기본 정보</div>
+    <div class="patient-grid">
+      <div class="field">
+        <div class="field-label">차트번호</div>
+        <input class="field-input" id="f-chart" placeholder="OARO-2025-001" oninput="onFormChange()">
+      </div>
+      <div class="field">
+        <div class="field-label">고객명</div>
+        <input class="field-input" id="f-name" placeholder="XIONG YILIAN" oninput="onFormChange()">
+      </div>
+      <div class="field">
+        <div class="field-label">국적</div>
+        <select class="field-select" id="f-nation" onchange="onFormChange()">
+          <option value="중국">중국 / Chinese</option>
+          <option value="한국">한국 / Korean</option>
+          <option value="영어">영어 / English</option>
+          <option value="대만">대만 / Taiwanese</option>
+          <option value="미국">미국 / American</option>
+          <option value="기타">기타 / Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">담당의</div>
+        <select class="field-select" id="f-doctor" onchange="onFormChange()">
+          <option value="조민결|曺珉結">조민결 원장</option>
+          <option value="이미영|李美英">이미영 원장</option>
+          <option value="박은정|朴恩貞">박은정 원장</option>
+          <option value="이예림|李藝林">이예림 원장</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">시술일자</div>
+        <input class="field-input" type="date" id="f-date" oninput="onFormChange()">
+      </div>
+      <div class="field full" id="skintype-field">
+        <div class="field-label">피부 타입 <span style="font-size:10px;color:rgba(200,169,122,0.55);font-weight:400;">(복수 선택 가능)</span></div>
+
+        <div class="concern-category-label">💧 수분·유분</div>
+        <div class="chip-group skin-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">💧 건성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🫧 지성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔀 복합성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">⚖️ 중성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🏜️ 극건성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🫠 과지성</button>
+        </div>
+
+        <div class="concern-category-label">📏 두께·밀도</div>
+        <div class="chip-group skin-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">🪶 얇은 피부</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🧱 두꺼운 피부</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">✨ 투명 피부</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🌑 칙칙한 피부</button>
+        </div>
+
+        <div class="concern-category-label">⚡ 민감도</div>
+        <div class="chip-group skin-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">🌡️ 민감성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔥 반응성 (홍조 잘 생김)</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🛡️ 장벽 약화</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">💪 강한 피부</button>
+        </div>
+
+        <div class="concern-category-label">🌞 색소·톤</div>
+        <div class="chip-group skin-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">⬜ 밝은 편 (저피그먼트)</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🟫 어두운 편 (고피그먼트)</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">☀️ 자외선 민감</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔆 색소 침착 잘 됨</button>
+        </div>
+
+        <div class="concern-category-label">⚠️ 특이 이력</div>
+        <div class="chip-group skin-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">💉 보톡스 내성</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🚫 특정 성분 알러지</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🤰 임신·수유 중</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">💊 복용 약물 있음</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🩹 켈로이드 체질</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔄 필러 이력 있음</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">⚡ 레이저 경험 많음</button>
+        </div>
+      </div>
+      <div class="field full">
+        <div class="field-label">주요 고민 부위</div>
+
+        <!-- 윤곽·리프팅 -->
+        <div class="concern-category-label">📐 윤곽·리프팅</div>
+        <div class="chip-group concern-group" id="concern-chips">
+          <button class="chip-toggle" onclick="toggleChip(this)">🔺 탄력저하</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🌊 처짐</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">⚖️ 얼굴 비대칭</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔲 사각턱</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">〽️ 목주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">😤 이중턱·지방</button>
+
+        <!-- 볼륨·윤곽 교정 -->
+        </div>
+        <div class="concern-category-label">💎 볼륨·윤곽</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">👃 무코·낮은 코</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🫦 무턱·짧은 턱</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🍎 볼 꺼짐</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">〰️ 팔자주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">👄 얇은 입술</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">😶 눈밑 꺼짐·다크서클</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🧠 이마 꺼짐</button>
+
+        <!-- 주름 -->
+        </div>
+        <div class="concern-category-label">〰️ 주름</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">😐 이마 주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">😠 미간 주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">😊 눈가 잔주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">😞 입가 주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔽 처진 입꼬리</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🫲 자갈턱 (울퉁불퉁)</button>
+
+        <!-- 피부 결·모공 -->
+        </div>
+        <div class="concern-category-label">🔬 피부결·모공</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">⭕ 모공 확장</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🫧 피지 과다</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🪨 거친 피부결</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">💧 속건조·수분부족</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">✨ 칙칙한 피부톤</button>
+
+        <!-- 색소 -->
+        </div>
+        <div class="concern-category-label">🟤 색소</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">🌑 기미</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🌒 잡티·주근깨</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🖤 점·색소성 병변</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🔆 불균일한 피부톤</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🟫 한관종·비립종</button>
+
+        <!-- 홍조·혈관 -->
+        </div>
+        <div class="concern-category-label">🌹 홍조·혈관</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">🔴 확산성 홍조</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🕸️ 모세혈관 확장</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🌸 주사 (Rosacea)</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🩸 붉은 흉터</button>
+
+        <!-- 여드름·흉터 -->
+        </div>
+        <div class="concern-category-label">🔴 여드름·흉터</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">🔵 염증성 여드름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">⬛ 블랙헤드·피지</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🌑 낭종성 여드름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🕳️ 패인 여드름 흉터</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">📍 여드름 자국</button>
+
+        <!-- 눈가·특수 부위 -->
+        </div>
+        <div class="concern-category-label">👁️ 눈가·특수</div>
+        <div class="chip-group concern-group">
+          <button class="chip-toggle" onclick="toggleChip(this)">😪 다크서클</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">👁️ 눈가 주름</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">💧 눈밑 부종·애교살</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">🦢 목주름·목 탄력</button>
+          <button class="chip-toggle" onclick="toggleChip(this)">✂️ 제모</button>
+        </div>
+      </div>
+      <div class="field full">
+        <div class="field-label">특이사항 (내성·알러지·임신·이전 이력 등)</div>
+        <textarea class="field-textarea" id="f-note" placeholder="예) 코어톡스 내성 있음, 팔자필러 6개월 전 시술 이력" oninput="onFormChange()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: 선택된 시술 요약 -->
+  <div class="form-section">
+    <div class="form-section-title">선택된 시술</div>
+    <div id="selected-treatments">
+      <div class="empty-selected">← 왼쪽에서 시술을 클릭해서 선택하세요</div>
+    </div>
+  </div>
+
+  <!-- STEP 3: 추가 메모 -->
+  <div class="form-section">
+    <div class="form-section-title">추가 메모 (선택)</div>
+    <textarea class="field-textarea" id="f-memo" style="min-height:88px;"
+      placeholder="예) 우측 위주 보톡스 설계, 코어톡스 75유닛, 서비스 시술 진행"
+      oninput="onFormChange()"></textarea>
+  </div>
+
+  <!-- STEP 4: 향후 추천 시술 -->
+  <div class="form-section">
+    <div class="form-section-title">향후 추천 시술 <span style="font-size:10px;color:rgba(200,169,122,0.5);font-weight:400;letter-spacing:0;">(좌측에서 ✦ 버튼을 누르면 추가됩니다)</span></div>
+    <div class="rec-search-wrap" style="display:none;">
+      <input class="rec-search-input" id="rec-search"
+        placeholder="🔍  시술명 검색"
+        oninput="searchRecommend(this.value)"
+        onfocus="showRecDropdown()"
+        autocomplete="off">
+      <div class="rec-dropdown" id="rec-dropdown"></div>
+    </div>
+
+    <!-- 선택된 추천 시술 목록 -->
+    <div id="rec-list" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+      <div class="rec-empty">← 좌측 사이드바에서 시술의 [✦] 버튼을 눌러 추가하세요</div>
+    </div>
+  </div>
+
+  </div><!-- /form-scroll -->
+
+  <div class="generate-bar">
+  <button class="generate-btn" id="generate-btn" onclick="generateReport()">
+    <div class="btn-spinner"></div>
+    <span class="btn-text">✦ AI 리포트 자동 생성</span>
+  </button>
+  </div>
+</main>
+
+<!-- ══════════════════════════════
+  미리보기 패널
+══════════════════════════════ -->
+<aside class="preview">
+  <div class="preview-header">
+    <div class="preview-title">Preview</div>
+    <div class="preview-lang-toggle">
+      <button class="preview-lang-btn active" id="plang-ko" onclick="setPreviewLang('ko')">KO</button>
+      <button class="preview-lang-btn" id="plang-cn" onclick="setPreviewLang('cn')">中</button>
+      <button class="preview-lang-btn" id="plang-en" onclick="setPreviewLang('en')">EN</button>
+    </div>
+  </div>
+
+  <div class="preview-body" id="preview-body">
+    <div class="preview-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.2" stroke-linecap="round">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      생성 버튼을 누르면<br>리포트가 여기에 표시됩니다
+    </div>
+  </div>
+
+  <!-- 직접 편집 + 번역 풀스크린 모달 -->
+  <div id="edit-modal-overlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(20,15,10,0.55);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;">
+    <div id="edit-modal" style="width:100%;max-width:920px;height:92vh;max-height:820px;background:#fff;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,0.4);display:flex;flex-direction:column;overflow:hidden;">
+
+      <!-- 모달 헤더 -->
+      <div style="padding:16px 22px;background:linear-gradient(135deg,var(--pink-bg),#fff);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;">
+        <div style="font-family:'Cinzel',serif;font-size:15px;color:var(--pink-d);letter-spacing:2px;font-weight:600;">✏️ REPORT EDITOR</div>
+        <div style="font-size:11px;color:var(--text-3);">한국어를 작성하고 [🔄] 버튼으로 번역하세요</div>
+        <button onclick="closeEditModal()" style="margin-left:auto;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--border);background:#fff;cursor:pointer;color:var(--text-2);font-size:16px;display:flex;align-items:center;justify-content:center;">✕</button>
+      </div>
+
+      <!-- 언어 탭 + 번역 버튼 -->
+      <div style="display:flex;align-items:center;padding:8px 18px;border-bottom:1px solid var(--border);background:#FAFAFF;flex-shrink:0;gap:6px;">
+        <button onclick="switchEditTab('ko')" id="edit-tab-ko" class="edit-tab-btn-lg active">🇰🇷 한국어</button>
+        <button onclick="switchEditTab('cn')" id="edit-tab-cn" class="edit-tab-btn-lg">🇨🇳 中文</button>
+        <button onclick="switchEditTab('en')" id="edit-tab-en" class="edit-tab-btn-lg">🇺🇸 English</button>
+        <div style="margin-left:auto;display:flex;gap:7px;">
+          <button class="translate-btn-lg" id="translate-cn-btn" onclick="translateTo('cn')" title="한국어→중국어 번역">🔄 中文 번역</button>
+          <button class="translate-btn-lg" id="translate-en-btn" onclick="translateTo('en')" title="한국어→영어 번역">🔄 EN 번역</button>
+        </div>
+      </div>
+
+      <!-- 편집 본문 (큰 textarea) -->
+      <div style="flex:1;overflow-y:auto;padding:24px 28px;background:#FCFAF6;">
+        <!-- 한국어 편집 -->
+        <div id="edit-body-ko" style="display:block;">
+          <div class="edit-sec-title">인사말 <span class="edit-sec-hint">(환영 메시지)</span></div>
+          <textarea id="edit-greeting-ko" oninput="syncEditToReport()" class="edit-textarea-lg" placeholder="환자에게 전할 따뜻한 인사말을 작성해 주세요..."></textarea>
+          <div class="edit-sec-title">종합 소견 <span class="edit-sec-hint">(피부 상태, 시술 진행 내용, 평가)</span></div>
+          <textarea id="edit-overview-ko" oninput="syncEditToReport()" class="edit-textarea-lg" rows="8" placeholder="오늘 진행한 시술의 종합적인 소견을 작성해 주세요..."></textarea>
+          <div class="edit-sec-title">마무리 인사 <span class="edit-sec-hint">(주의사항, 다음 방문 안내)</span></div>
+          <textarea id="edit-closing-ko" oninput="syncEditToReport()" class="edit-textarea-lg" placeholder="마무리 안내 및 다음 방문 권유 메시지를 작성해 주세요..."></textarea>
+        </div>
+
+        <!-- 중국어 편집 -->
+        <div id="edit-body-cn" style="display:none;">
+          <div class="edit-sec-title">问候语 <span class="edit-sec-hint">(欢迎信息)</span></div>
+          <textarea id="edit-greeting-cn" oninput="syncEditToReport()" class="edit-textarea-lg"></textarea>
+          <div class="edit-sec-title">综合诊断 <span class="edit-sec-hint">(肌肤状态、治疗内容、评估)</span></div>
+          <textarea id="edit-overview-cn" oninput="syncEditToReport()" class="edit-textarea-lg" rows="8"></textarea>
+          <div class="edit-sec-title">结束语 <span class="edit-sec-hint">(注意事项、下次就诊建议)</span></div>
+          <textarea id="edit-closing-cn" oninput="syncEditToReport()" class="edit-textarea-lg"></textarea>
+        </div>
+
+        <!-- 영어 편집 -->
+        <div id="edit-body-en" style="display:none;">
+          <div class="edit-sec-title">Greeting <span class="edit-sec-hint">(Welcome message)</span></div>
+          <textarea id="edit-greeting-en" oninput="syncEditToReport()" class="edit-textarea-lg"></textarea>
+          <div class="edit-sec-title">Overview <span class="edit-sec-hint">(Skin assessment, treatment summary)</span></div>
+          <textarea id="edit-overview-en" oninput="syncEditToReport()" class="edit-textarea-lg" rows="8"></textarea>
+          <div class="edit-sec-title">Closing <span class="edit-sec-hint">(Aftercare, next visit)</span></div>
+          <textarea id="edit-closing-en" oninput="syncEditToReport()" class="edit-textarea-lg"></textarea>
+        </div>
+      </div>
+
+      <!-- 모달 푸터 -->
+      <div style="padding:14px 22px;background:#fff;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-shrink:0;">
+        <div style="font-size:11px;color:var(--text-3);">💡 입력 내용은 미리보기에 실시간 반영됩니다</div>
+        <button onclick="closeEditModal()" style="margin-left:auto;padding:9px 22px;background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">✓ 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 숨겨진 placeholder (기존 코드 호환용) -->
+  <div id="direct-edit-panel" style="display:none;"></div>
+
+  <div class="preview-footer">
+    <button class="save-btn secondary" onclick="openEditModal()">✏️ 직접 편집</button>
+    <button class="save-btn secondary" onclick="copyReport()">복사</button>
+    <button class="save-btn download" id="download-btn" onclick="downloadReport()">
+      <span class="dl-icon">↓</span> 이미지 저장
+    </button>
+    <button class="save-btn primary" id="save-btn" onclick="saveReport()">✦ DB 저장</button>
+  </div>
+
+  <!-- 저장 상태 표시 -->
+  <div id="save-status" style="display:none;padding:14px 16px;border-top:2px solid #C3E6CB;font-size:12px;line-height:2;">
+    <div style="font-weight:700;color:#22A06B;margin-bottom:6px;">✅ 저장 완료</div>
+    <div style="color:#4A4A6A;font-size:11px;margin-bottom:10px;">
+      리포트가 DB에 저장되었습니다.<br>
+      환자가 열람하려면 <b>[📤 공개하기]</b>를 눌러주세요.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="saveReport()" style="padding:7px 16px;background:#F7F8FA;color:#4A4A6A;border:1.5px solid #E4E6F0;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">
+        ✏️ 다시 수정 저장
+      </button>
+      <button onclick="publishNow()" id="publish-btn" style="padding:7px 16px;background:#E8537A;color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">
+        📤 공개하기
+      </button>
+    </div>
+    <div id="publish-status" style="margin-top:8px;font-size:11px;"></div>
+  </div>
+</aside>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// 오아로 시술 데이터베이스 (완성본)
+// ══════════════════════════════════════════
+
+// ── 한글→중문 의학용어 사전 매핑 (번역 후 잔존 한글 자동 치환) ──
+const KO_TO_CN_MAP = {
+  // ── 주름 종류 ──
+  '이마 주름': '抬头纹',
+  '이마주름': '抬头纹',
+  '미간 주름': '眉间纹',
+  '미간주름': '眉间纹',
+  '눈가 잔주름': '眼角细纹',
+  '눈가잔주름': '眼角细纹',
+  '눈가 주름': '眼角皱纹',
+  '눈가주름': '眼角皱纹',
+  '눈밑 주름': '眼下纹',
+  '눈밑주름': '眼下纹',
+  '입가 주름': '嘴角纹',
+  '입가주름': '嘴角纹',
+  '팔자주름': '法令纹',
+  '팔자 주름': '法令纹',
+  '목 주름': '颈纹',
+  '목주름': '颈纹',
+  '잔주름': '细纹',
+  '주름': '皱纹',
+
+  // ── 피부 상태 ──
+  '탄력저하': '弹力下降',
+  '탄력 저하': '弹力下降',
+  '거친 피부결': '粗糙肤质',
+  '거친피부결': '粗糙肤质',
+  '피부결': '肤质',
+  '칙칙한 피부톤': '暗沉肤色',
+  '칙칙한피부톤': '暗沉肤색',
+  '칙칙한 피부': '暗沉皮肤',
+  '칙칙한피부': '暗沉皮肤',
+  '잡티': '杂斑',
+  '주근깨': '雀斑',
+  '확산성 홍조': '弥漫性红晕',
+  '확산성홍조': '弥漫性红晕',
+  '홍조 잘 생김': '易发红晕',
+  '홍조잘생김': '易发红晕',
+  '반응성 (홍조 잘 생김)': '反应性（易发红晕）',
+  '반응성': '反应性',
+  '홍조': '红晕',
+
+  // ── 수분/유분 상태 ──
+  '속건조': '内干',
+  '속 건조': '内干',
+  '수분부족': '水分不足',
+  '수분 부족': '水分不足',
+  '유분부족': '油分不足',
+  '유분 부족': '油分不足',
+  '겉번들거림': '表面油光',
+  '겉 번들거림': '表面油光',
+  '번들거림': '油光',
+  '건조함': '干燥',
+  '건조': '干燥',
+  '수분': '水分',
+  '유분': '油分',
+  '보습': '保湿',
+  '진정': '舒缓',
+
+  // ── 피부 특성 ──
+  '복합성': '混合性',
+  '복합': '混合',
+  '얇은 피부': '薄皮肤',
+  '얇은피부': '薄皮肤',
+  '두꺼운 피부': '厚皮肤',
+  '두꺼운피부': '厚皮肤',
+  '예민한 피부': '敏感皮肤',
+  '예민한피부': '敏感皮肤',
+  '민감성 피부': '敏感性皮肤',
+  '민감성피부': '敏感性皮肤',
+  '장벽 약화': '屏障弱化',
+  '장벽약화': '屏障弱化',
+  '피부 장벽': '皮肤屏障',
+  '피부장벽': '皮肤屏障',
+  '어두운 편': '偏暗',
+  '어두운편': '偏暗',
+  '밝은 편': '偏白',
+  '밝은편': '偏白',
+  '고피그먼트': '高色素',
+  '고 피그먼트': '高色素',
+  '저피그먼트': '低色素',
+  '톤다운': '提亮不足',
+
+  // ── 일반 의학 용어 ──
+  '콜라겐': '胶原蛋白',
+  '엘라스틴': '弹性蛋白',
+  '히알루론산': '透明质酸',
+  '모공': '毛孔',
+  '흉터': '疤痕',
+  '여드름': '痘痘',
+  '여드름 흉터': '痘疤',
+  '여드름흉터': '痘疤',
+  '여드름 자국': '痘印',
+  '여드름자국': '痘印',
+  '색소침착': '色素沉着',
+  '색소 침착': '色素沉着',
+  '색소': '色素',
+  '기미': '黄褐斑',
+  '검버섯': '老年斑',
+  '처짐': '下垂',
+  '처짐현상': '下垂现象',
+  '리프팅': '提升',
+  '미백': '美白',
+  '재생': '再生',
+  '각질': '角质',
+  '피지': '皮脂',
+  '민감': '敏感',
+  '건성': '干性',
+  '지성': '油性',
+
+  // ── 부위 ──
+  '눈가': '眼角',
+  '눈밑': '眼下',
+  '눈 밑': '眼下',
+  '볼': '脸颊',
+  '이마': '额头',
+  '미간': '眉间',
+  '입가': '嘴角',
+  '턱': '下巴',
+  '턱선': '下颌线',
+  '목': '颈部',
+  '코': '鼻部',
+  '얼굴': '脸部',
+  '피부': '皮肤',
+  '전체 얼굴': '全脸',
+  '전체얼굴': '全脸',
+
+  // ── 효과/감각 ──
+  '자연스러운': '自然的',
+  '자연스럽게': '自然地',
+  '효과적': '有效的',
+  '효과': '效果',
+  '개선': '改善',
+  '치료': '治疗',
+  '관리': '护理',
+  '시술': '治疗',
+
+  // ── 단독 음절(낮은 우선순위) ──
+  '와': '和',
+  '과': '和',
+  '및': '及',
+  '등': '等',
+  '으로': '为',
+  '로': '为',
+  '의': '的',
+  '를': '',
+  '을': '',
+  '이': '',
+  '가': '',
+  '은': '',
+  '는': '',
+  '에': '',
+  '에서': '',
+  '도': '也',
+};
+
+// ── 한글 잔존 후처리 함수 (사전 매핑) ──
+function postProcessChinese(obj) {
+  if (!obj) return obj;
+  const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+
+  const replaceText = (text) => {
+    if (!text || typeof text !== 'string') return text;
+    if (!HANGUL_RE.test(text)) return text;
+    let result = text;
+    // 긴 단어부터 치환 (긴 매칭 우선)
+    const keys = Object.keys(KO_TO_CN_MAP).sort((a,b) => b.length - a.length);
+    for (const ko of keys) {
+      if (result.includes(ko)) {
+        result = result.split(ko).join(KO_TO_CN_MAP[ko]);
+      }
+    }
+    return result;
+  };
+
+  const recurse = (node) => {
+    if (typeof node === 'string') return replaceText(node);
+    if (Array.isArray(node)) return node.map(recurse);
+    if (node && typeof node === 'object') {
+      const out = {};
+      for (const k in node) out[k] = recurse(node[k]);
+      return out;
+    }
+    return node;
+  };
+
+  return recurse(obj);
+}
+
+// ── 마지막 안전망: 한글 단어를 추출하여 AI에게 일괄 번역 요청 ──
+async function aiTranslateRemainingHangul(obj) {
+  if (!obj) return obj;
+  const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+  const text = JSON.stringify(obj);
+  if (!HANGUL_RE.test(text)) return obj;
+
+  // 한글 단어/구절 추출 (한글 + 공백 조합)
+  const hangulPhrases = new Set();
+  const matches = text.match(/[가-힣]+(?:[\s·]+[가-힣]+)*/g) || [];
+  matches.forEach(m => {
+    if (m.trim().length > 0) hangulPhrases.add(m.trim());
+  });
+
+  if (hangulPhrases.size === 0) return obj;
+  const phrasesArr = [...hangulPhrases];
+  console.log('🔍 한글 단어 추출:', phrasesArr);
+
+  try {
+    const prompt = `请将以下韩文医学术语逐一翻译成中文简体。
+输出格式必须是JSON对象,key是韩文原文,value是中文翻译。
+只输出JSON,不要包含其他任何文字或代码块标记。
+
+韩文术语列表:
+${phrasesArr.map(p => '- ' + p).join('\n')}`;
+
+    const res = await fetch('/.netlify/functions/ai-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    let raw = (data.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+    const dict = JSON.parse(raw);
+    console.log('✅ AI 번역 사전:', dict);
+
+    // 추출된 사전으로 치환
+    const replaceWithDict = (str) => {
+      if (typeof str !== 'string') return str;
+      let result = str;
+      // 긴 것부터 치환
+      const keys = Object.keys(dict).sort((a,b) => b.length - a.length);
+      for (const ko of keys) {
+        if (result.includes(ko)) {
+          result = result.split(ko).join(dict[ko]);
+        }
+      }
+      return result;
+    };
+    const recurse = (node) => {
+      if (typeof node === 'string') return replaceWithDict(node);
+      if (Array.isArray(node)) return node.map(recurse);
+      if (node && typeof node === 'object') {
+        const out = {};
+        for (const k in node) out[k] = recurse(node[k]);
+        return out;
+      }
+      return node;
+    };
+    return recurse(obj);
+  } catch(e) {
+    console.error('AI 한글 추출 번역 실패:', e);
+    return obj;
+  }
+}
+
+
+// ── 인라인 한글 치환 헬퍼 (텍스트를 HTML에 넣기 직전에 호출) ──
+function cleanCn(text) {
+  if (!text || typeof text !== 'string') return text || '';
+  const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+  if (!HANGUL_RE.test(text)) return text;
+  let result = text;
+  const keys = Object.keys(KO_TO_CN_MAP).sort((a,b) => b.length - a.length);
+  for (const ko of keys) {
+    if (result.includes(ko)) {
+      result = result.split(ko).join(KO_TO_CN_MAP[ko]);
+    }
+  }
+  return result;
+}
+
+// ── 인라인 영어 치환 헬퍼 ──
+const KO_TO_EN_MAP = {
+  '탄력저하':'loss of elasticity','탄력 저하':'loss of elasticity',
+  '이마 주름':'forehead lines','이마주름':'forehead lines',
+  '미간 주름':'glabellar lines','미간주름':'glabellar lines',
+  '눈가 잔주름':'fine lines around eyes','눈가잔주름':'fine lines around eyes',
+  '눈가 주름':'eye wrinkles','눈가주름':'eye wrinkles',
+  '입가 주름':'lip wrinkles','입가주름':'lip wrinkles',
+  '팔자주름':'nasolabial folds','팔자 주름':'nasolabial folds',
+  '거친 피부결':'rough skin texture','거친피부결':'rough skin texture',
+  '칙칙한 피부톤':'dull skin tone','칙칙한피부톤':'dull skin tone',
+  '칙칙한 피부':'dull skin','칙칙한피부':'dull skin',
+  '잡티':'blemishes','주근깨':'freckles','기미':'melasma',
+  '확산성 홍조':'diffuse redness','확산성홍조':'diffuse redness',
+  '홍조 잘 생김':'tendency to flush','홍조잘생김':'tendency to flush',
+  '반응성':'reactive sensitivity','홍조':'redness',
+  '속건조':'inner dryness','속 건조':'inner dryness',
+  '수분부족':'moisture deficiency','수분 부족':'moisture deficiency',
+  '복합성':'combination type','복합':'combination',
+  '얇은 피부':'thin skin','얇은피부':'thin skin',
+  '두꺼운 피부':'thick skin','두꺼운피부':'thick skin',
+  '장벽 약화':'weakened skin barrier','장벽약화':'weakened skin barrier',
+  '피부 장벽':'skin barrier','피부장벽':'skin barrier',
+  '어두운 편':'tendency toward darker pigmentation','어두운편':'tendency toward darker pigmentation',
+  '고피그먼트':'high pigment','고 피그먼트':'high pigment',
+  '콜라겐':'collagen','엘라스틴':'elastin','히알루론산':'hyaluronic acid',
+  '모공':'pores','흉터':'scars','여드름':'acne','색소':'pigmentation',
+  '처짐':'sagging','리프팅':'lifting','주름':'wrinkles','잔주름':'fine lines',
+  '미백':'brightening','재생':'regeneration','진정':'soothing','보습':'moisturizing',
+  '수분':'moisture','유분':'oil','각질':'keratin','피지':'sebum',
+  '민감':'sensitive','건성':'dry','지성':'oily',
+  '눈가':'eye area','눈밑':'under-eye','볼':'cheeks',
+  '이마':'forehead','미간':'glabella','입가':'mouth area',
+  '턱':'chin','턱선':'jawline','목':'neck','코':'nose','얼굴':'face',
+  '피부결':'skin texture','피부톤':'skin tone','피부':'skin',
+  '색소침착':'pigmentation','검버섯':'age spots',
+};
+function cleanEn(text) {
+  if (!text || typeof text !== 'string') return text || '';
+  const NON_EN = /[가-힣ㄱ-ㅎㅏ-ㅣ\u4E00-\u9FFF]/;
+  if (!NON_EN.test(text)) return text;
+  let result = text;
+  // 한글 먼저
+  const koKeys = Object.keys(KO_TO_EN_MAP).sort((a,b) => b.length - a.length);
+  for (const ko of koKeys) {
+    if (result.includes(ko)) result = result.split(ko).join(KO_TO_EN_MAP[ko]);
+  }
+  // 중문도 처리 (CN→EN 역매핑은 없으므로 그대로 둠)
+  return result;
+}
+
+
+// ── 현재 미리보기 언어에 따라 자동 치환 ──
+function cLang(text) {
+  if (!text) return '';
+  if (previewLang === 'cn') return cleanCn(text);
+  if (previewLang === 'en') return cleanEn(text);
+  return text;
+}
+
+const FILLER_DESC = {"레스틸렌 리프트": {"ko": "레스틸렌 리프트 (Restylane Lyft) — 스웨덴 Galderma 제품. 고탄성 HA 필러로 지지력이 강해 코·턱끝 등 구조적 교정에 최적. 1~2년 유지.", "cn": "瑞蓝 Lyft (Restylane Lyft) — 瑞典 Galderma 产品。高弹性透明质酸填充剂，支撑力强，最适合鼻部·下颌等结构性矫正。维持1~2年。"}, "레스틸렌 키스": {"ko": "레스틸렌 키스 (Restylane Kysse) — 입술 전용 유연성 HA 필러. 자연스러운 움직임을 유지하면서 볼륨과 윤곽을 동시에 개선. 약 1년 유지.", "cn": "瑞蓝 Kysse (Restylane Kysse) — 专为唇部设计的柔性透明质酸填充剂。在保持自然动态的同时改善容量和轮廓。维持约1年。"}, "레스틸렌 볼륨": {"ko": "레스틸렌 볼륨 — 중간 탄성의 HA 필러로 볼·팔자 등 볼륨 보충에 적합. 자연스러운 탄력감.", "cn": "瑞蓝 Volume — 中弹性透明质酸填充剂，适合苹果肌·法令纹等容量补充，质感自然有弹性。"}, "쥬비덤 볼루마": {"ko": "쥬비덤 볼루마 (Juvederm Voluma) — Allergan(AbbVie) 제품. VYCROSS 기술 적용 고탄성 HA 필러. 볼·팔자 볼륨 교정에 탁월. 1~2년 유지.", "cn": "乔雅登 Voluma (Juvederm Voluma) — Allergan(AbbVie) 产品。采用VYCROSS技术的高弹性透明质酸填充剂。苹果肌·法令纹容量矫正效果卓越。维持1~2年。"}, "쥬비덤 볼벨라": {"ko": "쥬비덤 볼벨라 (Juvederm Volbella) — 부드러운 VYCROSS 기술 HA 필러. 눈밑·입술 등 섬세한 부위에 적합. 자연스러운 질감. 약 1년 유지.", "cn": "乔雅登 Volbella (Juvederm Volbella) — 柔软VYCROSS技术透明质酸填充剂。适合眼下·唇部等精细部位，质感自然。维持约1年。"}, "쥬비덤 볼리프트": {"ko": "쥬비덤 볼리프트 (Juvederm Volift) — 중간 탄성 VYCROSS HA 필러. 볼·팔자 등 중간 깊이 볼륨 교정에 적합.", "cn": "乔雅登 Volift (Juvederm Volift) — 中弹性VYCROSS透明质酸填充剂。适合苹果肌·法令纹等中层深度容量矫正。"}, "래디어스": {"ko": "래디어스 (Radiesse) — CaHA(칼슘 하이드록시아파타이트) 성분. 즉각적 볼륨과 함께 자가 콜라겐 생성을 유도. 1~1.5년 유지.", "cn": "瑞得喜 (Radiesse) — CaHA(羟基磷灰石钙)成分。即时填充的同时诱导自体胶原蛋白生成。维持1~1.5年。"}, "벨로테로 소프트": {"ko": "벨로테로 소프트 (Belotero Soft) — 독일 Merz 제품. 초미세 HA 필러로 눈밑·잔주름 등 얕은 층 교정에 특화. 자연스러운 피부 통합감.", "cn": "贝洛特 Soft (Belotero Soft) — 德国Merz产品。超细透明质酸填充剂，专为眼下·细纹等浅层矫正而设计。皮肤融合感自然。"}};
+const BOTOX_DESC = {
+  "코어톡스": {"ko": "코어톡스 (Coretox) — 메디톡스 특허 제품. 복합단백질 제거 순수 보툴리눔 독소A형. 내성 발생이 낮고 지속 시간이 길며 확산이 적어 정밀 부위 시술에 적합.", "cn": "艾维可 Coretox — Medytox专利产品。去除复合蛋白的纯肉毒杆菌毒素A型。耐药性低、持续时间长、扩散少，适合精细部位注射。"},
+  "메디톡스": {"ko": "메디톡스 (Meditoxin/Neuronox) — 국내 최초 보툴리눔 독소 제품. 풍부한 임상 데이터와 안정적인 효과. 사각턱·미간 등 넓은 부위에 적합.", "cn": "保妥适 Meditoxin — 韩国首款肉毒杆菌毒素产品。拥有丰富临床数据和稳定效果。适合咬肌·眉间等大范围部位注射。"},
+  "이노톡스": {"ko": "이노톡스 (Innotox) — 세계 최초 액상형 보툴리눔 독소. 희석 없이 바로 사용해 정확한 용량 조절 가능. 확산이 적어 스킨보톡스·눈가 등 정밀 시술에 탁월.", "cn": "茵诺毒 Innotox — 全球首款液态肉毒杆菌毒素。无需稀释即可直接使用，剂量控制精准。扩散少，尤其适合水光瘦脸针·眼周等精细注射。"},
+  "나보타": {"ko": "나보타 (Nabota/Jeuveau) — 대웅제약 제품. FDA 승인 미국 수출 보툴리눔 독소. 고순도 균주로 효과 발현이 빠르고 자연스러운 결과.", "cn": "纳博塔 Nabota — 大雄制药产品，FDA批准出口美国的肉毒杆菌毒素。高纯度菌株，起效快、效果自然。"},
+  "제오민": {"ko": "제오민 (Xeomin) — 독일 머츠(Merz) 제품. 복합단백질을 완전히 제거한 순수 보툴리눔 독소. 내성 위험이 가장 낮아 장기간 반복 시술에 안전. 정제도가 높아 자연스럽고 정교한 결과.", "cn": "希尔敏 Xeomin — 德国默兹(Merz)产品。完全去除复合蛋白的纯肉毒杆菌毒素。耐药风险最低，长期反复注射安全可靠。纯度高，效果自然精致。"},
+  "앨러간": {"ko": "앨러간 보톡스 (Allergan Botox/Vistabel) — 글로벌 1위 오리지널 보톡스. 미국 앨러간 제품으로 가장 많은 임상 연구와 FDA 승인 이력. 검증된 안정성과 일관된 효과로 전 세계에서 가장 신뢰받는 브랜드.", "cn": "艾尔建保妥适 Allergan Botox — 全球第一原版保妥适。美国艾尔建产品，拥有最多临床研究和FDA批准历史。安全性经过验证，效果稳定一致，是全球最受信赖的品牌。"}
+};
+
+const TREATMENT_DB = {
+
+  // ── 리프팅 ──────────────────────────────
+  lifting: {
+    label: '리프팅', labelCn: '提升', icon: '🔺',
+    items: [
+      {
+        id:'ulthera', name:'울쎄라', cn:'超声刀 (Ultherapy)',
+        opts:[
+          {label:'샷수', key:'shots', placeholder:'400', unit:'샷'},
+          {label:'시술 부위', key:'area', type:'select', options:['심부볼·볼륨','턱라인·하안면','이중턱 개선','심부볼+턱라인','전체 (심부볼·턱라인·이중턱)','눈가·이마','전체 얼굴']}
+        ],
+        interval:'8~10개월', intervalCn:'每8~10个月',
+        cautionsKo:['시술 후 1~2주간 미세한 부기·멍·얼얼함은 정상입니다','열감 유지를 위해 일주일간 냉수 세안·아이스팩 사용을 피해주세요 (미온수 권장)','일주일간 음주·사우나·경락마사지·격렬한 운동은 삼가 주세요','자외선 차단제를 꼼꼼히 발라주세요'],
+        cautionsCn:['术后1~2周内可能出现轻微肿胀、淤青或酸胀感，属于正常现象','为维持热效应，一周内请避免冷水洗脸或冰敷，建议使用温水','一周内请禁酒、禁桑拿、避免经络按摩及剧烈运动','外出时请务必涂抹防晒霜'],
+        suggestKo:['온다 리프팅 (2개월 간격 유지 시 효과 극대화)','써마지 (피부 결과 탄력 동시 관리)'],
+        suggestCn:['ONDA提升（每2个月维持，效果最优）','热玛吉（同时管理肤质与弹性）']
+      },
+      {
+        id:'onda', name:'온다', cn:'ONDA 微波提升',
+        opts:[{label:'만줄수', key:'lines', placeholder:'9', unit:'만줄'},{label:'시술 부위', key:'area', type:'select', options:['이중턱·하안면 지방','심부볼 지방','이중턱+심부볼','날개살 (상완 지방)','뱃살 (복부 지방)','전체 얼굴+목','맞춤 부위']}],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:['시술 후 시술 부위에 미세한 열감이 유지될 수 있으며 효과를 높이는 과정입니다','일주일간 음주·사우나·경락마사지는 피해주세요','분해된 지방 배출을 위해 수분 섭취를 충분히 해주세요'],
+        cautionsCn:['术后治疗部位可能有轻微发热感，这是效果显现的过程','一周内请禁酒、禁桑拿，避免经络按摩','为促进脂肪代谢，建议多补充水分'],
+        suggestKo:['울쎄라 (8~10개월 주기로 깊은 탄력 관리)','스킨보톡스 (모공·피부결 병행 관리)'],
+        suggestCn:['超声刀（每8~10个月深层弹性管理）','水光瘦脸针（同步管理毛孔与肤质）']
+      },
+      {
+        id:'thermage', name:'써마지', cn:'热玛吉 (Thermage)',
+        opts:[{label:'샷수', key:'shots', placeholder:'600', unit:'샷'}],
+        interval:'8~10개월', intervalCn:'每8~10个月',
+        cautionsKo:['시술 후 일시적인 붉은 기나 부기가 있을 수 있으나 수일 내 사라집니다','충분한 보습 관리와 자외선 차단을 해주세요','일주일간 음주·사우나는 피해주세요'],
+        cautionsCn:['术后可能出现暂时的发红或轻微肿胀，数日内会自然消退','请加强保湿护理并做好防晒','一周内请禁酒、禁桑拿'],
+        suggestKo:['온다 리프팅 (2개월 간격 병행으로 상·하층 동시 관리)','리쥬란힐러 (속건조·탄력 동시 개선)'],
+        suggestCn:['ONDA提升（每2个月配合，上下层同时管理）','丽珠兰（同时改善深层水分和弹性）']
+      },
+      {
+        id:'titanium', name:'티타늄 리프팅', cn:'钛提升',
+        opts:[{label:'에너지', key:'energy', placeholder:'80', unit:'kJ'}],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:['시술 후 일시적인 붉은 기나 부기가 있을 수 있으나 수일 내 사라집니다','자외선 차단제를 꼼꼼히 발라주세요 (색소침착 방지)','일주일간 음주·사우나·격렬한 운동은 피해주세요'],
+        cautionsCn:['术后可能出现暂时的发红或肿胀，数日内会自然消退','请务必涂抹防晒霜（预防色素沉着）','一周内请禁酒、禁桑拿及剧烈运动'],
+        suggestKo:['온다 리프팅 (2~3개월 간격 병행)','골드PTT (피지·모공 집중 관리)'],
+        suggestCn:['ONDA提升（每2~3个月配合）','黄金PTT（集中管理皮脂和毛孔）']
+      },
+      {
+        id:'linearz', name:'LinearZ (리니어지)', cn:'LinearZ 超声刀 (韩国产)',
+        opts:[
+          {label:'샷수', key:'shots', placeholder:'200', unit:'샷'},
+          {label:'시술 부위', key:'area', type:'select', options:['심부볼·볼륨','턱라인·하안면','이중턱 개선','심부볼+턱라인','전체 (심부볼·턱라인·이중턱)','눈가·이마','전체 얼굴']}
+        ],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:[
+          'LinearZ는 국산 HIFU 장비로, Ultherapy prime과 동일한 초음파 리프팅 원리를 적용합니다. 정교함과 강도는 울쎄라보다 상대적으로 온화하여 민감하거나 첫 리프팅 시술 고객께 적합합니다',
+          '시술 후 며칠간 얼얼한 느낌이나 뻐근함이 있을 수 있으나 자연스러운 과정입니다',
+          '일주일간 미온수 세안 권장',
+          '음주·사우나·경락마사지는 일주일간 삼가 주세요',
+          '자외선 차단제를 꼼꼼히 발라주세요'
+        ],
+        cautionsCn:[
+          'LinearZ是韩国产超声刀设备，采用与Ultherapy prime相同的超声波提升原理。与超声刀相比，精准度和强度相对温和，适合敏感肌肤或初次接受提升疗程的顾客',
+          '术后几天内可能会有酸胀感或钝痛，这是正常现象',
+          '建议一周内用温水洗脸',
+          '一周内请禁酒、禁桑拿，避免经络按摩',
+          '请务必涂抹防晒霜'
+        ],
+        suggestKo:[
+          '울쎄라 (더 강한 깊이와 정교함이 필요할 때 업그레이드)',
+          '써마지 (8~10개월 주기로 표피 탄력 강화)',
+          '리쥬란힐러 (재생력 강화 병행)'
+        ],
+        suggestCn:[
+          '超声刀（需要更强深度和精准度时升级）',
+          '热玛吉（每8~10个月强化表皮弹性）',
+          '丽珠兰（配合增强再生能力）'
+        ]
+      },
+      {
+        id:'density',
+        name:'Density (덴서티)',
+        cn:'Density 热拉提 (韩国产单极射频)',
+        opts:[
+          {label:'샷수', key:'shots', placeholder:'600', unit:'샷'},
+          {label:'시술 부위', key:'area', type:'select', options:['전체 얼굴','이마·눈가','볼·하안면','목','전체 얼굴+목']}
+        ],
+        interval:'8~10개월', intervalCn:'每8~10个月',
+        cautionsKo:[
+          'Density는 국산 단극성 고주파(RF) 장비로, 써마지(Thermage)와 동일한 원리로 진피 깊은 층까지 균일하게 열에너지를 전달합니다. 써마지와 비교해 가격 접근성이 높고 시술 편의성이 뛰어나며, 탄력·리프팅 효과는 동급 수준입니다',
+          '시술 후 일시적인 열감이나 붉은 기가 있을 수 있으며 수일 내 사라집니다',
+          '충분한 보습 관리와 자외선 차단제를 발라주세요',
+          '일주일간 사우나·음주는 피해주세요',
+          '시술 직후 과도한 냉찜질은 피해주세요 (열 효과 유지)'
+        ],
+        cautionsCn:[
+          'Density是韩国产单极射频设备，与热玛吉(Thermage)原理相同，可将热能均匀传递至真皮深层。与热玛吉相比，价格更亲民，操作便利性更高，紧致提升效果处于同等水平',
+          '术后可能会有暂时的热感或发红，数日内会自然消退',
+          '请充分保湿并做好防晒',
+          '一周内请禁酒、禁桑拿',
+          '术后请避免过度冷敷（维持热效果）'
+        ],
+        suggestKo:[
+          '써마지 (동일 단극성 고주파 — 교대 시술로 탄력 유지)',
+          '온다 리프팅 (2~3개월 간격 병행으로 리프팅 효과 극대화)',
+          '리쥬란힐러 (피부 탄력·재생 병행 케어)'
+        ],
+        suggestCn:[
+          '热玛吉（同类单极射频 — 交替治疗维持弹性）',
+          'ONDA提升（每2~3个月配合最大化提升效果）',
+          '丽珠兰（皮肤弹性·再生配合护理）'
+        ]
+      },
+
+      // ── 울트라클리어 리셋 ──
+      {
+        id:'ultraclear-reset',
+        name:'울트라클리어 리셋',
+        cn:'UltraClear™ Reset',
+        opts:[
+          {label:'에너지', key:'energy', placeholder:'0.5', unit:'J'},
+          {label:'시술 부위', key:'area', type:'select', options:['전체 얼굴','이마','볼·하안면','목','전체 얼굴+목']}
+        ],
+        interval:'4~6주', intervalCn:'每4~6周',
+        cautionsKo:[
+          'Non-ablative 방식으로 표피 손상 없이 진피 콜라겐 리모델링을 유도하는 리셋 레이저입니다',
+          '시술 후 약 1~2일간 미세한 발적이나 따끔함이 있을 수 있으나 빠르게 회복됩니다',
+          '시술 후 48시간은 자외선 노출을 최소화하고 자외선 차단제를 꼼꼼히 발라주세요',
+          '보습 케어를 충분히 해주세요',
+          '음주·사우나는 48시간 자제해 주세요'
+        ],
+        cautionsCn:[
+          '采用Non-ablative方式，不损伤表皮，诱导真皮胶原蛋白重塑的重置激光',
+          '术后约1~2天可能出现轻微发红或刺痛感，但恢复较快',
+          '术后48小时内请尽量避免紫外线照射，并认真涂抹防晒霜',
+          '请充分做好保湿护理',
+          '48小时内请禁酒、禁桑拿'
+        ],
+        suggestKo:[
+          '울트라클리어 리셋 플러스 (더 높은 에너지로 심화 관리)',
+          'ECM 주사 (레이저 후 재생 시너지 강화)',
+          '리쥬란힐러 (콜라겐 재생 복합 케어)'
+        ],
+        suggestCn:[
+          'UltraClear™ Reset Plus（更高能量深化管理）',
+          'ECM注射（激光后强化再生协同效果）',
+          '丽珠兰（胶原蛋白再生复合护理）'
+        ]
+      },
+
+      // ── 울트라클리어 리셋 플러스 ──
+      {
+        id:'ultraclear-reset-plus',
+        name:'울트라클리어 리셋 플러스',
+        cn:'UltraClear™ Reset Plus',
+        opts:[
+          {label:'에너지', key:'energy', placeholder:'1.0', unit:'J'},
+          {label:'시술 부위', key:'area', type:'select', options:['전체 얼굴','이마','볼·하안면','목','전체 얼굴+목']}
+        ],
+        interval:'6~8주', intervalCn:'每6~8周',
+        cautionsKo:[
+          '리셋 플러스는 리셋 대비 높은 에너지로 더 깊은 진피층까지 콜라겐 재생을 유도합니다. 리프팅·탄력·피부결 개선에 탁월한 Non-ablative 레이저입니다',
+          '시술 후 2~3일간 발적과 약간의 붓기가 있을 수 있으며, 순차적으로 완화됩니다',
+          '시술 후 72시간은 자외선 차단에 각별히 신경 써주세요',
+          '각질이 약간 일어날 수 있으며 강하게 문지르지 마세요',
+          '음주·사우나·격렬한 운동은 1주일간 자제해 주세요'
+        ],
+        cautionsCn:[
+          'Reset Plus比Reset使用更高能量，可诱导更深层真皮胶原蛋白再生，是改善提升、弹性和肤质的优秀Non-ablative激光',
+          '术后2~3天可能出现发红和轻微肿胀，会逐渐缓解',
+          '术后72小时内请特别注意防晒',
+          '可能会有轻微脱屑，请勿用力揉搓',
+          '一周内请禁酒、禁桑拿及剧烈运动'
+        ],
+        suggestKo:[
+          '울쎄라 또는 써마지 (6개월 간격 병행으로 리프팅 극대화)',
+          'ECM 주사 (레이저 후 재생 시너지 강화)',
+          'Density (RF 병행으로 탄력 복합 케어)'
+        ],
+        suggestCn:[
+          '超声刀或热玛吉（每6个月配合最大化提升效果）',
+          'ECM注射（激光后强化再生协同效果）',
+          'Density（配合RF复合弹性护理）'
+        ]
+      },
+    ]
+  },
+
+  // ── 모공·흉터 레이저 ─────────────────────
+  pore: {
+    label: '모공·흉터', labelCn: '毛孔·疤痕', icon: '🔬',
+    items: [
+      // ── 울트라클리어 스카 (흉터) ──
+      {
+        id:'ultraclear-scar',
+        name:'울트라클리어 스카 (흉터·모공)',
+        cn:'UltraClear™ Scar (疤痕·毛孔)',
+        opts:[
+          {label:'모드', key:'mode', type:'select', options:['Ablative (박피성·흉터)','Hybrid (복합)']},
+          {label:'패스', key:'pass', placeholder:'2', unit:'패스'}
+        ],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:[
+          '[당일] 재생크림 또는 처방 연고를 하루 2~3회 도포해 주세요',
+          '[당일] 세안은 당일 저녁 또는 다음날부터 미온수로 부드럽게 해주세요 (순한 클렌저 권장)',
+          '[1주일] 각질이 생기더라도 손으로 문지르거나 떼지 마세요 — 자연 탈락이 핵심입니다',
+          '[1주일] 음주·사우나·찜질·격렬한 운동은 피해주세요',
+          '[1주일] SPF50 이상 자외선 차단제를 2~3시간 간격으로 덧발라 주세요',
+          '흉터 치료는 보통 3~5회 반복 시술로 효과가 누적됩니다 — 꾸준한 관리가 중요합니다'
+        ],
+        cautionsCn:[
+          '[当天] 请每天2~3次涂抹再生霜或处方药膏',
+          '[当天] 洗脸从当天晚上或次日起用温水温柔进行（推荐温和洁面产品）',
+          '[一周内] 即使出现角质也不要用手揉搓或剥落 — 自然脱落是关键',
+          '[一周内] 请禁酒、禁桑拿、禁汗蒸及剧烈运动',
+          '[一周内] 外出时请每隔2~3小时补涂SPF50以上的防晒霜',
+          '疤痕治疗通常需要3~5次连续治疗效果才会累积 — 坚持管理非常重要'
+        ],
+        suggestKo:[
+          '포텐자 (RF 마이크로니들 병행으로 흉터 조직 재구성 심화)',
+          '쥬베룩 (패인 흉터 볼륨 회복 병행)',
+          '엑소좀 (재생 시너지 극대화)',
+          '리쥬란힐러 (시술 후 피부 재생·장벽 강화)'
+        ],
+        suggestCn:[
+          '黄金微针（配合RF微针深化疤痕组织重构）',
+          '乔雅露（配合凹陷疤痕容量恢复）',
+          '外泌体（最大화再生协同效果）',
+          '丽珠兰（治疗后皮肤再生·屏障强화）'
+        ]
+      },
+      // ── 울트라클리어 리프팅 (Non-ablative) ──
+      {
+        id:'ultraclear-lifting',
+        name:'울트라클리어 리프팅 (Non-ablative)',
+        cn:'UltraClear™ Lifting (Non-ablative 提升)',
+        opts:[
+          {label:'모드', key:'mode', type:'select', options:['Non-ablative (리프팅·탄력)']},
+          {label:'패스', key:'pass', placeholder:'3', unit:'패스'}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '비박피성 모드로 다운타임이 매우 짧습니다',
+          '시술 후 약간의 열감이나 붉은 기가 있을 수 있으나 수 시간 내 완화됩니다',
+          '보습제와 자외선 차단제를 꼼꼼히 발라주세요',
+          '당일부터 세안·메이크업이 가능하나 자극이 적은 제품을 사용해 주세요',
+          '일주일간 사우나·음주는 피해주세요'
+        ],
+        cautionsCn:[
+          '非剥脱模式恢复期非常短',
+          '术后可能有轻微热感或发红，数小时内会自然缓解',
+          '请认真涂抹保湿霜和防晒霜',
+          '当天即可洗脸·化妆，但请使用温和的产品',
+          '一周内请禁酒、禁桑拿'
+        ],
+        suggestKo:[
+          '울쎄라 (HIFU 병행으로 깊은 리프팅 시너지)',
+          '리쥬란힐러 (탄력·재생 복합 케어)',
+          '리투오 (Re2O) (보습·탄력 동시 강화)'
+        ],
+        suggestCn:[
+          '超声刀（配合HIFU深层提升协同效果）',
+          '丽珠兰（弹性·再生复합护理）',
+          'Re2O（同时强化水分·弹性）'
+        ]
+      },
+      {
+        id:'potenza',
+        name:'포텐자 (모공·피지·흉터)',
+        cn:'黄金微针 Potenza (毛孔·皮脂·疤痕)',
+        opts:[
+          {label:'팁', key:'tip', type:'select', options:['RF 단극','RF 양극','I팁(절연·피지선)','비절연']},
+          {label:'병행', key:'combo', placeholder:'엑소좀', unit:''}
+        ],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:['시술 후 붉은 기나 화끈거림이 2~3일 있을 수 있으며 정상입니다','미세한 딱지는 자연스럽게 탈락될 때까지 손으로 떼지 마세요','자극이 적은 보습제와 자외선 차단제를 꼼꼼히 발라주세요','일주일간 음주·사우나·격렬한 운동은 피해주세요'],
+        cautionsCn:['术后2~3天可能会有发红或灼热感，属于正常现象','请让微小结痂自然脱落，勿用手抠除','请认真涂抹温和的保湿霜和防晒霜','一周内请禁酒、禁桑拿及剧烈运动'],
+        suggestKo:['울트라클리어 (2~3개월 후 병행으로 흉터·모공 심화)','쥬베룩 (패인 흉터 볼륨 재생)','엑소좀 (재생 시너지)'],
+        suggestCn:['UltraClear（2~3个月后配合深化疤痕·毛孔）','乔雅露（凹陷疤痕容量再生）','外泌体（再生协同效果）']
+      },
+      {
+        id:'goldptt-pore',
+        name:'골드PTT (피지·모공)',
+        cn:'黄金PTT (皮脂·毛孔)',
+        opts:[],
+        interval:'2개월', intervalCn:'每2个月',
+        cautionsKo:['시술 당일은 가벼운 물 세안을 권장하며 메이크업은 다음날부터 가능합니다','시술 후 며칠간 붉은 기나 미세한 각질이 생길 수 있으나 정상입니다','자외선 차단제를 필수로 사용해 주세요 (색소침착 방지)','헤어 트리트먼트 성분이 얼굴에 닿지 않도록 주의해 주세요'],
+        cautionsCn:['施术当天建议仅用清水轻柔洗脸，次日起可正常化妆','术后几天内可能出现轻微发红或脱皮，这是正常的恢复过程','请务必涂抹防晒霜（预防色素沉着）','请注意护发素等美发产品勿接触面部'],
+        suggestKo:['포텐자 (피지선 RF 병행으로 모공 심화 관리)','울트라클리어 (박피 병행으로 피부결 개선)'],
+        suggestCn:['黄金微针（配合皮脂腺RF深化毛孔管理）','UltraClear（配合剥脱改善肤质）']
+      },
+      {
+        id:'agnes-pore',
+        name:'아그네스 (피지선·한관종)',
+        cn:'雅格斯 RF (皮脂腺·汗管瘤)',
+        opts:[{label:'타겟', key:'target', type:'select', options:['피지선 타겟','한관종','비립종','반복성 여드름']}],
+        interval:'2개월 (3회 연속)', intervalCn:'每2个月 (连续3次)',
+        cautionsKo:['시술 부위에 붉음증이나 딱지가 생길 수 있으며 자연스럽게 탈락됩니다','처방받은 연고나 재생 테이프로 시술 부위를 관리해 주세요','자극이 적은 세안제를 사용하고 세게 문지르지 마세요','자외선 차단제를 꼼꼼히 발라주세요'],
+        cautionsCn:['施术部位可能会有发红或结痂，让其自然脱落','请按医嘱涂抹药膏或贴好再生贴','请使用温和洁面产品，勿用力揉搓','请认真涂抹防晒霜'],
+        suggestKo:['골드PTT (피지·모공 근본 관리 마무리)','포텐자 I팁 (절연침 복합 치료)'],
+        suggestCn:['黄金PTT（皮脂·毛孔根本管理收尾）','黄金微针I针（绝缘针复合治疗）']
+      },
+    ]
+  },
+
+  // ── 색소 레이저 ───────────────────────────
+  pigment: {
+    label: '색소', labelCn: '色素', icon: '🟤',
+    items: [
+      // ── 울트라클리어 미라클 (색소) ──
+      {
+        id:'ultraclear-miracle',
+        name:'울트라클리어 미라클 (색소·톤업)',
+        cn:'UltraClear™ Miracle (色素·提亮)',
+        opts:[
+          {label:'패스', key:'pass', placeholder:'2', unit:'패스'},
+          {label:'농도', key:'density', type:'select', options:['저밀도 (민감성·첫시술)','중밀도 (일반)','고밀도 (색소 심화)']}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '[당일] 재생크림 또는 처방 연고를 하루 2~3회 도포해 주세요',
+          '[당일] 세안은 당일 저녁 또는 다음날부터 미온수로 부드럽게 해주세요',
+          '[1주일] 색소 병변 부위에 딱지가 생길 수 있으며 반드시 자연 탈락을 기다려 주세요',
+          '[1주일] SPF50 이상 자외선 차단제를 2~3시간 간격으로 덧발라 주세요 — 색소 재발 방지의 핵심',
+          '[1주일] 음주·사우나·격렬한 운동은 피해주세요',
+          '미백 기능성 화장품을 병행하시면 색소 개선 효과가 더욱 높아집니다',
+          '직사광선 노출을 최대한 줄여주세요 (모자·양산 사용 권장)'
+        ],
+        cautionsCn:[
+          '[当天] 请每天2~3次涂抹再生霜或处方药膏',
+          '[当天] 洗脸从当天晚上或次日起用温水温柔进행',
+          '[一周内] 色素病变部位可能出现结痂，请务必等待自然脱落',
+          '[一周内] 请每隔2~3小时补涂SPF50以上的防晒霜 — 这是防止色素복发的关键',
+          '[一周内] 请禁酒、禁桑拿及剧烈运动',
+          '配合美白功能性化妆品可进一步提升色素改善효果',
+          '请尽量减少直接日晒（推荐使用帽子·遮阳伞）'
+        ],
+        suggestKo:[
+          '헬리오스IV 토닝 (Nd:YAG 병행으로 멀티 파장 기미·색소 복합 타겟)',
+          '스컬피오 피코초 (난치성 기미 심화 치료 병행)',
+          '엑소좀 (색소 레이저 후 재생·진정 시너지)',
+          '리쥬란힐러 (피부 장벽·톤 안정화)'
+        ],
+        suggestCn:[
+          'Helios IV调肤（配合Nd:YAG多波长黄褐斑·色素复合靶向）',
+          'Sculpion皮秒（配合顽固性黄褐斑深化治疗）',
+          '外泌体（色素激光후再生·镇静协同효果）',
+          '丽珠兰（皮肤屏障·色调稳定화）'
+        ]
+      },
+      // ── 헬리오스IV (Nd:YAG 토닝·프락셔널) ──
+      {
+        id:'helios',
+        name:'헬리오스IV (토닝·DIA FX 프락셔널)',
+        cn:'Helios IV (调肤·DIA FX点阵)',
+        opts:[{label:'모드', key:'mode', type:'select', options:['토닝 (기미·잡티·색소)','DIA FX 프락셔널 (색소·모공)','컴비 (복합)']}],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '시술 후 일시적인 붉은 기나 건조함이 있을 수 있습니다',
+          '보습제를 평소보다 충분히 발라주세요',
+          '자외선 차단제를 반드시 사용해 주세요 (기미 재발 방지)',
+          '미백 기능성 화장품을 병행하시면 효과 유지에 도움이 됩니다'
+        ],
+        cautionsCn:[
+          '术后可能出现暂时的发红或干燥感',
+          '请比平时更充分地涂抹保湿霜',
+          '请务必涂抹防晒霜（预防黄褐斑复发）',
+          '配合美白功能性化妆品有助于维持效果'
+        ],
+        suggestKo:['스컬피오 피코초 (기미·색소 복합 타겟으로 완성도 향상)','엑소좀 (색소 개선 재생 시너지)','리쥬란힐러 (피부 재생·장벽 강화)'],
+        suggestCn:['Sculpion皮秒（配合黄褐斑·色素复合靶向提升完成度）','外泌体（色素改善再生协同效果）','丽珠兰（皮肤再生·屏障强化）']
+      },
+      // ── 스타워커 (Q-switched Nd:YAG) ──
+      {
+        id:'starwalker',
+        name:'스타워커 (Q-스위치 Nd:YAG)',
+        cn:'StarWalker (Q-Switched Nd:YAG)',
+        opts:[
+          {label:'모드', key:'mode', type:'select', options:['MaQX 토닝 (기미·문신)','FRAC3 (색소·재생)','STARFRAC (프락셔널)','BlackCarbon (블랙카본 필링)']},
+          {label:'파장', key:'wavelength', type:'select', options:['1064nm (진피·기미)','532nm (표층색소·혈관)','585nm','650nm']}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '시술 후 일시적인 붉은 기, 따끔거림이 있을 수 있으며 수시간~1일 내 완화됩니다',
+          '자외선 차단제를 꼼꼼히 발라주세요 (색소 재발 방지)',
+          '보습제를 충분히 발라주세요',
+          '미백 제품 병행 시 효과가 더욱 높아집니다',
+          '블랙카본 모드 후 당일 세안은 가볍게 해주세요'
+        ],
+        cautionsCn:[
+          '术后可能出现暂时的发红或刺痛感，数小时~1天内会缓解',
+          '请务必涂抹防晒霜（防止色素复发）',
+          '请充分涂抹保湿霜',
+          '配合美白产品使用效果更佳',
+          '黑碳模式后当天请轻柔洗脸'
+        ],
+        suggestKo:['헬리오스IV (토닝 병행으로 멀티 파장 색소 관리)','스컬피오 피코초 (난치성 기미·색소 심화 치료)','엑소좀 (레이저 후 재생·진정)'],
+        suggestCn:['Helios IV（调肤配合多波长色素管理）','Sculpion皮秒（顽固性黄褐斑·色素深化治疗）','外泌体（激光后再生·镇静）']
+      },
+      // ── 스컬피오 (Picosecond 532/1064nm) ──
+      {
+        id:'sculpion',
+        name:'스컬피오 (피코초 레이저 532/1064nm)',
+        cn:'Sculpion 皮秒激光 (532/1064nm)',
+        opts:[
+          {label:'파장', key:'wavelength', type:'select', options:['1064nm (기미·진피색소)','532nm (표층색소·주근깨·혈관성)','1064+532 복합']},
+          {label:'모드', key:'mode', type:'select', options:['피코초 토닝','프락셔널 (흉터·모공)','문신 제거']}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '피코초 레이저는 다운타임이 짧으나 시술 후 일시적인 붉은 기가 있을 수 있습니다',
+          '색소 병변 부위 딱지가 생길 수 있으며 손으로 떼지 마세요',
+          '자외선 차단제를 2~3시간 간격으로 꼼꼼히 덧발라 주세요 — 색소 재발 방지의 핵심입니다',
+          '미백 기능성 제품을 병행하시면 효과 유지에 도움이 됩니다',
+          '일주일간 음주·사우나·격렬한 운동을 피해주세요'
+        ],
+        cautionsCn:[
+          '皮秒激光恢复期短，但术后可能出现暂时的发红',
+          '色素病变部位可能出现结痂，请勿用手揭开',
+          '请每隔2~3小时补涂防晒霜 — 这是防止色素复发的关键',
+          '配合美白功能性产品有助于维持效果',
+          '一周内请禁酒、禁桑拿及剧烈运动'
+        ],
+        suggestKo:['헬리오스IV 토닝 (Nd:YAG 병행으로 멀티 파장 기미 관리)','스타워커 (Q스위치 병행으로 난치성 색소 심화 치료)','엑소좀 (피코초 후 재생 시너지)','리쥬란힐러 (피부 장벽·재생 강화)'],
+        suggestCn:['Helios IV调肤（配合Nd:YAG多波长黄褐斑管理）','StarWalker（Q开关配合顽固色素深化治疗）','外泌体（皮秒后再生协同效果）','丽珠兰（皮肤屏障·再生强化）']
+      },
+      // ── 브이레이저 (Long Pulsed KTP 532/1064nm) ──
+      {
+        id:'vlaser-pigment',
+        name:'브이레이저 KTP (롱펄스 532/1064nm)',
+        cn:'V-laser KTP (长脉冲 532/1064nm)',
+        opts:[
+          {label:'파장', key:'wavelength', type:'select', options:['532nm KTP (표층혈관·혈관성색소)','1064nm Nd:YAG (심층혈관·혈관종)','532+1064 복합']},
+          {label:'타겟', key:'target', type:'select', options:['혈관성 색소·붉은 병변','모세혈관 확장','홍조·주사','혈관종']}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '시술 부위에 일시적인 자반(멍처럼 보이는 현상)이 나타날 수 있으며 5~10일 내 사라집니다',
+          '자외선 차단제를 꼼꼼히 발라주세요',
+          '뜨거운 자극(사우나·찜질·직사광선)은 2주간 피해주세요',
+          '음주·매운 음식·카페인은 당분간 줄여주세요 (혈관 자극 방지)'
+        ],
+        cautionsCn:[
+          '施术部位可能出现暂时性紫斑（类似淤青），5~10天内会自然消退',
+          '请务必涂抹防晒霜',
+          '两周内请避免热刺激（桑拿·汗蒸·直射阳光）',
+          '请暂时减少饮酒、辛辣食物及咖啡因摄入（防止血管刺激）'
+        ],
+        suggestKo:['브이빔 퍼펙타 (PDL 595nm 병행으로 홍조·혈관성 색소 이중 타겟)','아스트로돔 오투플러스 관리 (레이저 후 진정·회복 촉진)'],
+        suggestCn:['V-beam Perfecta（PDL 595nm配合，红斑·血管性色素双靶向）','阿斯特罗多姆 O2+管理（激光后镇静·促进恢复）']
+      },
+    ]
+  },
+
+  // ── 스킨부스터 ──────────────────────────
+  booster: {
+    label: '스킨부스터', labelCn: '水光', icon: '💧',
+    items: [
+      {
+        id:'rejuran', name:'리쥬란힐러', cn:'丽珠兰 (Rejuran Healer)',
+        opts:[{label:'용량', key:'vol', placeholder:'4', unit:'cc'}],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:['시술 부위에 올록볼록한 엠보싱 현상이 나타날 수 있으며 2~3일 내 자연스럽게 흡수됩니다','시술 부위를 강하게 문지르지 마세요','일주일간 음주·사우나·격렬한 운동은 피해주세요','충분한 보습제를 발라주세요'],
+        cautionsCn:['注射部位出现的皮丘（凸起）通常会在2~3天内自然吸收','请勿用力揉搓施术部位','一周内请禁酒、禁桑拿及剧烈运动','请充分涂抹保湿霜'],
+        suggestKo:['아이리쥬란 (눈가 집중 케어 병행)','포텐자 (재생+모공 복합 관리)'],
+        suggestCn:['眼部丽珠兰（配合眼周集中护理）','黄金微针（再生+毛孔综合管理）']
+      },
+      {
+        id:'irejuran', name:'아이리쥬란', cn:'眼部丽珠兰 (I-Rejuran)',
+        opts:[{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'1개월', intervalCn:'每1个月',
+        cautionsKo:['시술 부위에 미세한 엠보싱이나 멍이 생길 수 있으나 수일 내 사라집니다','눈가를 세게 문지르지 마세요','눈가 주변 자극을 피해주세요'],
+        cautionsCn:['施术部位可能会出现微小皮丘或青紫，数日内会自然消失','请勿用力揉搓眼周','请避免眼周受到刺激'],
+        suggestKo:['리쥬란힐러 (전체 피부 재생 병행)','헬리오스IV (다크서클 색소 개선)'],
+        suggestCn:['丽珠兰（配合全面皮肤再生）','Helios IV（改善黑眼圈色素）']
+      },
+      {
+        id:'re2o', name:'리투오 (Re2O)', cn:'Re2O 水光注射',
+        opts:[{label:'용량', key:'vol', placeholder:'2', unit:'cc'}],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:['주사 자국은 수일 내에 사라집니다','속건조 개선을 위해 충분한 보습제 사용을 권장합니다','일주일간 음주·사우나·격렬한 운동은 피해주세요','자외선 차단제를 꼼꼼히 발라주세요'],
+        cautionsCn:['注射痕迹会在数日内消失','为改善深层缺水，请充分涂抹保湿产品','一周内请禁酒、禁桑拿及剧烈运动','请务必涂抹防晒霜'],
+        suggestKo:['써마지 (탄력+보습 동시 강화)','리쥬란힐러 (재생+수분 복합 케어)'],
+        suggestCn:['热玛吉（同时强化弹性+水分）','丽珠兰（再生+水分复合护理）']
+      },
+      {
+        id:'belotero', name:'벨로테로 리바이브', cn:'Belotero Revive 水光',
+        opts:[{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'4~5개월', intervalCn:'每4~5个月',
+        cautionsKo:['시술 후 부기나 붉은 기가 있을 수 있으나 빠르게 회복됩니다','충분한 보습 관리를 해주세요','자외선 차단제를 필수로 사용해 주세요'],
+        cautionsCn:['术后可能有轻微肿胀或发红，但恢复较快','请加强保湿护理','请务必涂抹防晒霜'],
+        suggestKo:['리투오 (Re2O) (2~3개월 후 심층 수분 보충)'],
+        suggestCn:['Re2O（2~3个月后深层水分补充）']
+      },
+      {
+        id:'exosome', name:'엑소좀', cn:'外泌体 (Exosome)',
+        opts:[{label:'병행 시술', key:'combo', placeholder:'포텐자', unit:''}],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:['시술 후 일시적인 붉은 기나 건조함이 있을 수 있습니다','자극이 적은 보습제를 충분히 발라주세요','자외선 차단제를 꼼꼼히 사용해 주세요'],
+        cautionsCn:['术后可能出现暂时的发红或干燥感','请充分涂抹温和的保湿霜','请认真涂抹防晒霜'],
+        suggestKo:['울트라클리어 (재생 시너지)','포텐자 (모공·재생 복합 심화)'],
+        suggestCn:['UltraClear（再生协同效果）','黄金微针（毛孔·再生复合深化）']
+      },
+      {
+        id:'juvelook', name:'쥬베룩', cn:'乔雅露 (Juvelook)',
+        opts:[{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'2~3개월 (3회)', intervalCn:'每2~3个月（3次）',
+        cautionsKo:['시술 후 부기나 붉은 기가 있을 수 있으나 수일 내 사라집니다','자극이 적은 보습제를 사용해 주세요','일주일간 음주·사우나는 피해주세요'],
+        cautionsCn:['术后可能有轻微肿胀或发红，数日内会消退','请使用温和的保湿产品','一周内请禁酒、禁桑拿'],
+        suggestKo:['포텐자 (흉터 볼륨 회복 병행)','리쥬란힐러 (재생 시너지)'],
+        suggestCn:['黄金微针（配合疤痕容量恢复）','丽珠兰（再生协同效果）']
+      },
+      {
+        id:'ecm',
+        name:'ECM 주사 (복합 재생 주사)',
+        cn:'ECM注射 (复合再生注射)',
+        opts:[
+          {
+            label:'시술 부위 (복수 선택)',
+            key:'area',
+            type:'multi-check',
+            options:[
+              {val:'이마', cn:'额头'},
+              {val:'미간', cn:'眉间'},
+              {val:'콧등', cn:'鼻背'},
+              {val:'눈가·눈밑', cn:'眼角·眼下'},
+              {val:'볼', cn:'脸颊'},
+              {val:'팔자', cn:'法令纹'},
+              {val:'입가·턱', cn:'嘴角·下巴'},
+              {val:'목', cn:'颈部'},
+              {val:'전체 얼굴', cn:'全脸'},
+            ]
+          },
+          {label:'용량', key:'vol', placeholder:'2', unit:'cc'}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '히알루론산·PDRN·PDLLA(쥬베룩)·PN 복합 성분으로 피부 재생과 주름 개선을 동시에 도와줍니다',
+          '시술 부위에 미세한 엠보싱(볼록한 현상)이 나타날 수 있으며 2~3일 내 자연스럽게 흡수됩니다',
+          '시술 부위를 강하게 문지르거나 누르지 마세요',
+          '자극이 적은 보습제를 충분히 발라주세요',
+          '자외선 차단제를 꼼꼼히 발라주세요',
+          '일주일간 음주·사우나·격렬한 운동은 피해주세요'
+        ],
+        cautionsCn:[
+          '含有透明质酸·PDRN·PDLLA(乔雅露)·PN复合成分，同时促进皮肤再生和改善皱纹',
+          '注射部位可能出现微小皮丘（凸起），通常2~3天内自然吸收',
+          '请勿用力揉搓或按压施术部位',
+          '请充分涂抹温和的保湿霜',
+          '请务必涂抹防晒霜',
+          '一周内请禁酒、禁桑拿及剧烈运动'
+        ],
+        suggestKo:[
+          '아이리쥬란 (눈가 집중 재생 병행)',
+          '리쥬란힐러 (PN 재생 시너지 강화)',
+          '포텐자 (RF 병행으로 콜라겐 생성 심화)',
+          '울트라클리어 미라클 (색소 개선 복합 케어)'
+        ],
+        suggestCn:[
+          '眼部丽珠兰（配合眼周集中再生）',
+          '丽珠兰（PN再生协同强化）',
+          '黄金微针（配合RF深化胶原蛋白生成）',
+          'UltraClear™ Miracle（色素改善复合护理）'
+        ]
+      },
+    ]
+  },
+
+  // ── 필러 (부위별) ────────────────────────
+  filler: {
+    label: '필러', labelCn: '填充', icon: '💎',
+    items: [
+      {
+        id:'filler-nose', name:'코 필러', cn:'鼻部填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['레스틸렌 리프트','쥬비덤 볼루마','래디어스']},{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['코 필러 후 일주일간 안경 착용을 피해주세요','시술 부위를 세게 누르거나 문지르지 마세요','경락 마사지는 한 달간 피해주세요','일주일간 음주·사우나·격렬한 운동은 삼가 주세요'],
+        cautionsCn:['鼻部填充后，一周内请避免佩戴眼镜','请勿用力按压或揉搓施术部位','一个月内请避免经络按摩','一周内请禁酒、禁桑拿及剧烈运动'],
+        suggestKo:['울쎄라 또는 리니어지 (코 주변 리프팅 병행으로 자연스러운 윤곽)'],
+        suggestCn:['超声刀或LinearZ（配合鼻周提升，打造自然轮廓）']
+      },
+      {
+        id:'filler-chin', name:'턱끝 필러', cn:'下巴填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['레스틸렌 리프트','쥬비덤 볼루마','래디어스']},{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['시술 부위를 세게 누르거나 압박하지 마세요','경락 마사지는 한 달간 피해주세요','일주일간 음주·사우나·격렬한 운동은 삼가 주세요','며칠간 경미한 부기나 멍이 있을 수 있습니다'],
+        cautionsCn:['请勿用力按压或压迫施术部位','一个月内请避免经络按摩','一周内请禁酒、禁桑拿及剧烈运动','术后几天内可能会有轻微的肿胀或淤青'],
+        suggestKo:['자갈턱 보톡스 (5개월 간격으로 매끄러운 윤곽 유지)','온다 리프팅 (하안면 라인 밀착 관리)'],
+        suggestCn:['核桃纹肉毒素（每5个月维持光滑轮廓）','ONDA提升（下面部线条紧致管理）']
+      },
+      {
+        id:'filler-cheek', name:'볼 필러', cn:'苹果肌填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['쥬비덤 볼루마','쥬비덤 볼리프트','레스틸렌 볼륨']},{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['시술 부위를 세게 누르거나 문지르지 마세요','경락 마사지는 한 달간 피해주세요','일주일간 음주·사우나는 삼가 주세요'],
+        cautionsCn:['请勿用力按压或揉搓施术部位','一个月内请避免经络按摩','一周内请禁酒、禁桑拿'],
+        suggestKo:['울쎄라 (볼 처짐 예방 리프팅 병행)','팔자 필러 (볼-팔자 라인 자연스럽게 연결)'],
+        suggestCn:['超声刀（配合预防颊部下垂）','法令纹填充（自然连接颊部和法令纹线条）']
+      },
+      {
+        id:'filler-nasolabial', name:'팔자 필러', cn:'法令纹填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['쥬비덤 볼루마','레스틸렌 리프트','래디어스']},{label:'용량', key:'vol', placeholder:'1', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['시술 부위를 세게 누르지 마세요','경락 마사지는 한 달간 피해주세요','일주일간 음주·사우나는 삼가 주세요'],
+        cautionsCn:['请勿用力按压施术部位','一个月内请避免经络按摩','一周内请禁酒、禁桑拿'],
+        suggestKo:['볼 필러 (볼-팔자 라인 입체 연결)','울쎄라 (팔자 개선 장기 유지를 위한 리프팅)'],
+        suggestCn:['苹果肌填充（立体连接颊部和法令纹）','超声刀（提升维持法令纹改善效果）']
+      },
+      {
+        id:'filler-undereye', name:'눈밑 필러', cn:'泪沟填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['쥬비덤 볼벨라','벨로테로 소프트','레스틸렌']},{label:'용량', key:'vol', placeholder:'0.5', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['눈밑 필러는 매우 섬세한 부위로 압박을 절대 금지합니다','경락 마사지는 한 달간 피해주세요','시술 후 미세한 멍이 생길 수 있으나 수일 내 사라집니다'],
+        cautionsCn:['泪沟部位非常精细，施术后请绝对禁止任何压迫','一个月内请避免经络按摩','术后可能出现细微淤青，数日内会自然消退'],
+        suggestKo:['아이리쥬란 (눈가 재생·다크서클 병행 관리)'],
+        suggestCn:['眼部丽珠兰（配合眼周再生·黑眼圈管理）']
+      },
+      {
+        id:'filler-forehead', name:'이마 필러', cn:'额头填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['쥬비덤 볼루마','레스틸렌 리프트']},{label:'용량', key:'vol', placeholder:'2', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['이마 필러 후 일주일간 강한 마사지나 찜질은 피해주세요','시술 부위를 세게 누르지 마세요','경락 마사지는 한 달간 피해주세요'],
+        cautionsCn:['额头填充后，一周内请避免强力按摩或热敷','请勿用力按压施术部位','一个月内请避免经络按摩'],
+        suggestKo:['써마지 (이마 탄력 동시 강화)'],
+        suggestCn:['热玛吉（同时强化额头弹性）']
+      },
+      {
+        id:'filler-lip', name:'입술 필러', cn:'唇部填充',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['레스틸렌 키스','쥬비덤 볼벨라','벨로테로 밸런스']},{label:'용량', key:'vol', placeholder:'0.5', unit:'cc'}],
+        interval:'1~2년 (보충 권장)', intervalCn:'1~2年（建议补充）',
+        cautionsKo:['입술 필러 후 강하게 누르거나 자극하지 마세요','뜨거운 음료는 며칠간 주의해 주세요','경락 마사지는 한 달간 피해주세요'],
+        cautionsCn:['唇部填充后请勿用力按压或刺激','几天内请注意避免饮用过烫的饮品','一个月内请避免经络按摩'],
+        suggestKo:['입꼬리 보톡스 (입꼬리 처짐 교정 병행)'],
+        suggestCn:['嘴角肉毒素（配合矫正嘴角下垂）']
+      },
+    ]
+  },
+
+  // ── 보톡스 (부위+브랜드) ─────────────────
+  botox: {
+    label: '보톡스', labelCn: '肉毒素', icon: '💉',
+    items: [
+      {
+        id:'btx-jaw', name:'사각턱 보톡스', cn:'瘦脸针',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'50', unit:'U'}],
+        interval:'5~6개월', intervalCn:'每5~6个月',
+        cautionsKo:['시술 후 당분간 질기거나 딱딱한 음식은 피해주세요','시술 부위를 누르거나 마사지하지 마세요','보톡스 효과 발현까지 2~4주 소요될 수 있습니다'],
+        cautionsCn:['近期请避免食用坚硬或有嚼劲的食物','请勿按压或按摩施术部位','肉毒素效果通常在2~4周内显现'],
+        suggestKo:['턱끝 필러 (V라인 완성)','온다 리프팅 (하안면 라인 밀착)'],
+        suggestCn:['下巴填充（完成V脸）','ONDA提升（下面部线条紧致）']
+      },
+      {
+        id:'btx-mentalis', name:'자갈턱 보톡스', cn:'核桃纹肉毒素',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'20', unit:'U'}],
+        interval:'5~6개월', intervalCn:'每5~6个月',
+        cautionsKo:['근육이 교정되는 과정에서 약간 뻐근한 느낌이 있을 수 있습니다','시술 부위를 마사지하거나 세게 누르지 마세요'],
+        cautionsCn:['肌肉矫正过程中可能会有轻微酸胀感','请勿按摩或用力按压施术部位'],
+        suggestKo:['턱끝 필러 (이근 보톡스 효과와 시너지로 깔끔한 턱 라인)'],
+        suggestCn:['下巴填充（与颏肌肉毒素协同，打造干净下颌线）']
+      },
+      {
+        id:'btx-forehead', name:'이마 보톡스', cn:'额头除皱针',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'15', unit:'U'}],
+        interval:'4~5개월', intervalCn:'每4~5个月',
+        cautionsKo:['시술 부위를 누르거나 마사지하지 마세요','눈썹 처짐이 일시적으로 나타날 수 있으나 효과 발현 후 정상화됩니다'],
+        cautionsCn:['请勿按压或按摩施术部位','可能会出现暂时性眉毛下垂，效果完全发挥后会恢复正常'],
+        suggestKo:['미간 보톡스 (이마-미간 통합 주름 관리)'],
+        suggestCn:['眉间除皱针（额头-眉间统合皱纹管理）']
+      },
+      {
+        id:'btx-glabella', name:'미간 보톡스', cn:'眉间除皱针',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'20', unit:'U'}],
+        interval:'4~5개월', intervalCn:'每4~5个月',
+        cautionsKo:['시술 부위를 누르거나 마사지하지 마세요','효과 발현까지 2~4주 소요될 수 있습니다'],
+        cautionsCn:['请勿按压或按摩施术部位','效果通常在2~4周内显现'],
+        suggestKo:['이마 보톡스 (이마-미간 통합 관리)','써마지 (눈가·이마 탄력 강화)'],
+        suggestCn:['额头除皱针（额头-眉间统合管理）','热玛吉（强化眼周·额头弹性）']
+      },
+      {
+        id:'btx-corner', name:'입꼬리 보톡스', cn:'嘴角肉毒素',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'4', unit:'U'}],
+        interval:'4~5개월', intervalCn:'每4~5个月',
+        cautionsKo:['시술 부위를 누르거나 마사지하지 마세요','효과 발현까지 1~2주 소요됩니다'],
+        cautionsCn:['请勿按压或按摩施术部位','效果通常在1~2周内显现'],
+        suggestKo:['입술 필러 (볼륨+입꼬리 통합 교정)'],
+        suggestCn:['唇部填充（容量+嘴角统合矫正）']
+      },
+      {
+        id:'btx-nose', name:'콧볼 보톡스', cn:'鼻翼肉毒素',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'4', unit:'U'}],
+        interval:'5~6개월', intervalCn:'每5~6个月',
+        cautionsKo:['시술 부위를 누르거나 마사지하지 마세요','효과 발현까지 1~2주 소요됩니다'],
+        cautionsCn:['请勿按压或按摩施术部位','效果通常在1~2周内显现'],
+        suggestKo:['코 필러 (보톡스+필러 복합으로 자연스러운 코 교정)'],
+        suggestCn:['鼻部填充（肉毒素+填充复合，打造自然鼻部矫正）']
+      },
+      {
+        id:'btx-skin', name:'스킨보톡스', cn:'水光瘦脸针 (Skin Botox)',
+        opts:[{label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},{label:'유닛', key:'unit', placeholder:'50', unit:'U'}],
+        interval:'3~4개월', intervalCn:'每3~4个月',
+        cautionsKo:['시술 후 미세한 붉은 기나 건조함이 있을 수 있습니다','자극이 적은 보습제를 충분히 발라주세요','자외선 차단제를 꼼꼼히 사용해 주세요'],
+        cautionsCn:['术后可能出现轻微发红或干燥感','请充分涂抹温和的保湿霜','请认真涂抹防晒霜'],
+        suggestKo:['리쥬란힐러 (모공+재생 복합 케어)','포텐자 (피지·모공 심화 관리)'],
+        suggestCn:['丽珠兰（毛孔+再生复合护理）','黄金微针（深化皮脂·毛孔管理）']
+      },
+      {
+        id:'btx-eye',
+        name:'눈가 보톡스 (눈꼬리·눈밑)',
+        cn:'眼周肉毒素 (鱼尾纹·眼下)',
+        opts:[
+          {label:'브랜드', key:'brand', type:'select', options:['코어톡스','메디톡스','이노톡스','나보타','제오민','앨러간']},
+          {label:'부위', key:'area', type:'select', options:['눈꼬리 주름 (crow’s feet)','눈밑 잔주름','눈꼬리+눈밑 복합','눈밑 스킨보톡스']},
+          {label:'유닛', key:'unit', placeholder:'8', unit:'U'}
+        ],
+        interval:'3~4개월', intervalCn:'每3~4个月',
+        cautionsKo:[
+          '눈가는 피부가 매우 얇아 시술 후 미세한 멍이 생길 수 있으나 수일 내 사라집니다',
+          '시술 부위를 눈으로 비비거나 세게 누르지 마세요',
+          '효과 발현까지 2~4주 소요될 수 있습니다',
+          '일시적으로 눈이 무거운 느낌이 있을 수 있으나 자연스럽게 완화됩니다',
+          '세안 시 눈가를 부드럽게 닦아주세요'
+        ],
+        cautionsCn:[
+          '眼周皮肤非常薄，术后可能出现细微淤青，数日内会自然消退',
+          '请勿用手揉眼或用力按压施术部位',
+          '效果通常在2~4周内显现',
+          '可能会有暂时的眼部沉重感，会自然缓解',
+          '洗脸时请轻柔擦拭眼周'
+        ],
+        suggestKo:[
+          'ECM 주사 (눈가 복합 재생·주름 동시 개선)',
+          '아이리쥬란 (눈가 피부 재생·탄력 강화 병행)',
+          '눈밑 필러 (꺼진 눈밑 볼륨 교정 병행)'
+        ],
+        suggestCn:[
+          'ECM注射（眼周复合再生·同时改善皱纹）',
+          '眼部丽珠兰（眼周皮肤再生·弹性强化配合）',
+          '泪沟填充（凹陷眼下容量矫正配合）'
+        ]
+      },
+    ]
+  },
+
+  // ── 실 리프팅 ────────────────────────────
+  thread: {
+    label: '실 리프팅', labelCn: '埋线', icon: '🪡',
+    items: [
+      {
+        id:'thread', name:'실 리프팅', cn:'提线 (线雕)',
+        opts:[
+          {label:'재료', key:'mat', type:'select', options:['PDO','PCL','PLLA']},
+          {label:'부위', key:'area', type:'select', options:['볼·하안면','목','이마','전체']},
+          {label:'가닥수', key:'count', placeholder:'4', unit:'가닥'}
+        ],
+        interval:'1~1.5년', intervalCn:'1~1.5年',
+        cautionsKo:[
+          '시술 후 1~2주간 시술 부위가 당기거나 뻐근할 수 있으며 정상입니다',
+          '과도한 표정이나 입을 크게 벌리는 행동을 1주일간 자제해 주세요',
+          '시술 부위를 세게 누르거나 마사지하지 마세요',
+          '경락 마사지는 3개월간 피해주세요',
+          '일주일간 음주·사우나·격렬한 운동은 피해주세요'
+        ],
+        cautionsCn:[
+          '术后1~2周内施术部位可能会有紧绷或酸胀感，属于正常现象',
+          '一周内请避免过度表情或大张嘴巴',
+          '请勿用力按压或按摩施术部位',
+          '三个月内请避免经络按摩',
+          '一周内请禁酒、禁桑拿及剧烈运动'
+        ],
+        suggestKo:['울쎄라 (6개월 후 실+HIFU 병행으로 장기 리프팅 유지)','리쥬란힐러 (실 주변 재생 촉진)'],
+        suggestCn:['超声刀（6个月后配合线+HIFU，长期维持提升效果）','丽珠兰（促进线周围再生）']
+      },
+    ]
+  },
+
+  // ── 여드름 ──────────────────────────────
+  acne: {
+    label: '여드름', labelCn: '痘痘', icon: '🔴',
+    items: [
+      {
+        id:'acne-goldptt-titanium', name:'여드름 복합 레이저 (골드PTT+티타늄)', cn:'痤疮复合激光 (黄金PTT+钛激光)',
+        opts:[{label:'골드PTT', key:'goldptt', placeholder:'포함', unit:''},{label:'티타늄 에너지', key:'titan_energy', placeholder:'80', unit:'kJ'}],
+        interval:'2개월', intervalCn:'每2个月',
+        cautionsKo:[
+          '시술 당일은 가벼운 물 세안을 권장하며 메이크업은 다음날부터 가능합니다',
+          '시술 후 며칠간 붉은 기나 미세한 각질이 생길 수 있으나 정상적인 회복 과정입니다',
+          '자외선 차단제를 필수로 사용해 주세요 (색소침착 방지)',
+          '헤어 트리트먼트·드라이어 열풍이 얼굴에 닿지 않도록 주의해 주세요',
+          '일주일간 음주·사우나·격렬한 운동을 피해주세요',
+          '자극적인 음식(맵고 기름진 음식)을 당분간 줄여주시면 효과 유지에 도움이 됩니다'
+        ],
+        cautionsCn:[
+          '施术当天建议仅用清水轻柔洗脸，次日起可正常化妆',
+          '术后几天内可能出现轻微发红或脱皮，这是正常的恢复过程',
+          '请务必涂抹防晒霜（预防色素沉着）',
+          '请注意护发素及吹风机热风勿接触面部',
+          '一周内请禁酒、禁桑拿及剧烈运动',
+          '减少刺激性食物（辛辣、油腻）有助于维持治疗效果'
+        ],
+        suggestKo:[
+          '포텐자+엑소좀 (2~3개월 간격 병행으로 피지선 파괴 심화)',
+          '아그네스 (반복·낭종성 여드름 정밀 타겟팅)',
+          '리쥬란힐러 (여드름 후 피부 재생·흉터 예방)'
+        ],
+        suggestCn:[
+          '黄金微针+外泌体（每2~3个月配合，深化皮脂腺破坏）',
+          '雅格斯RF（精准靶向反复·囊肿性痤疮）',
+          '丽珠兰（痤疮后皮肤再生·预防疤痕）'
+        ]
+      },
+      {
+        id:'acne-potenza-exosome', name:'여드름 RF+재생 (포텐자+엑소좀)', cn:'痤疮 RF+再生 (黄金微针+外泌体)',
+        opts:[
+          {label:'팁', key:'tip', type:'select', options:['I팁(절연)','RF 단극','RF 양극']},
+          {label:'엑소좀', key:'exosome', type:'select', options:['포함','미포함']}
+        ],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:[
+          '시술 후 붉은 기나 화끈거림이 2~3일 있을 수 있으며 정상입니다',
+          '미세한 딱지는 자연스럽게 탈락될 때까지 손으로 떼지 마세요',
+          '자극이 적은 보습제와 자외선 차단제를 꼼꼼히 발라주세요',
+          '일주일간 음주·사우나·격렬한 운동은 피해주세요',
+          '세안 시 미온수와 순한 클렌저를 사용해 주세요'
+        ],
+        cautionsCn:[
+          '术后2~3天可能会有发红或灼热感，属于正常现象',
+          '请让微小结痂自然脱落，勿用手抠除',
+          '请认真涂抹温和的保湿霜和防晒霜',
+          '一周内请禁酒、禁桑拿及剧烈运动',
+          '洗脸时请使用温水和温和洁面产品'
+        ],
+        suggestKo:[
+          '여드름 복합 레이저 (골드PTT+티타늄) (2개월 간격 교대 시술로 피지 억제 극대화)',
+          '쥬베룩 (여드름 흉터 볼륨 회복)',
+          '리쥬란힐러 (시술 후 재생 강화)'
+        ],
+        suggestCn:[
+          '痤疮复合激光 (黄金PTT+钛激光)（每2个月交替치疗，最大化抑制皮脂）',
+          '乔雅露（痤疮疤痕容量恢复）',
+          '丽珠兰（治疗后强化再생）'
+        ]
+      },
+      {
+        id:'acne-agnes', name:'여드름 정밀 RF (아그네스)', cn:'痤疮精准RF 雅格斯',
+        opts:[{label:'타겟', key:'target', type:'select', options:['피지선','낭종성 여드름','반복성 여드름']}],
+        interval:'2개월 (3회)', intervalCn:'每2个月 (连续3次)',
+        cautionsKo:[
+          '시술 부위에 붉음증이나 딱지가 생길 수 있으며 자연스럽게 탈락됩니다',
+          '처방받은 연고나 재생 테이프로 시술 부위를 관리해 주세요',
+          '자극이 적은 세안제를 사용하고 세게 문지르지 마세요',
+          '자외선 차단제를 꼼꼼히 발라주세요'
+        ],
+        cautionsCn:[
+          '施术部위可能会有발红或결痂，让其자然脱落',
+          '请按医嘱涂抹药膏或贴好再生贴',
+          '请使用温和洁面产品，勿用力揉搓',
+          '请认真涂抹防晒霜'
+        ],
+        suggestKo:[
+          '여드름 복합 레이저 (골드PTT+티타늄) (아그네스 후 피지 분비 억제 마무리)',
+          '포텐자+엑소좀 (재생 촉진으로 흉터 예방)'
+        ],
+        suggestCn:[
+          '痤疮复合激光 (黄金PTT+钛激光)（雅格斯RF治疗后抑制皮脂分泌收尾）',
+          '黄金微针+外泌体（促进再生，预防疤痕）'
+        ]
+      },
+    ]
+  },
+
+  // ── 홍조·혈관 ────────────────────────────
+  redness: {
+    label: '홍조·혈관', labelCn: '红血丝', icon: '🌹',
+    items: [
+      // ── 브이빔 퍼펙타 (595nm PDL) ──
+      {
+        id:'redness-vbeam', name:'홍조 레이저 (브이빔 퍼펙타)', cn:'红斑激光 V-beam Perfecta',
+        opts:[
+          {label:'타겟', key:'mode', type:'select', options:['확산성 홍조','모세혈관 확장','주사(Rosacea)','붉은 흉터·켈로이드']},
+          {label:'펄스', key:'pulse', type:'select', options:['롱펄스 (퍼포레이팅)','일반 펄스']}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '시술 부위에 일시적인 자반(멍처럼 보이는 현상)이 나타날 수 있으며 5~10일 내 자연스럽게 사라집니다',
+          '홍반이나 붓기는 1~3일 내 완화되며 정상 과정입니다',
+          '냉찜질(차가운 팩)을 가볍게 대면 진정에 도움이 됩니다 — 문지르지 마세요',
+          '자외선 차단제를 꼼꼼히 발라주세요 (홍조 재악화 방지)',
+          '뜨거운 음식·음주·사우나·격렬한 운동은 2주간 피해주세요 (혈관 확장 억제)',
+          '찜질방·반신욕·과도한 열 자극은 치료 효과를 저하시킬 수 있습니다',
+          '술·카페인·매운 음식은 혈관을 자극하므로 당분간 줄여주세요'
+        ],
+        cautionsCn:[
+          '施术部位可能出现暂时性紫斑（类似淤青），通常5~10天内自然消退',
+          '发红或肿胀会在1~3天内缓解，属于正常现象',
+          '可轻轻冷敷以帮助镇静 — 请勿揉搓',
+          '请务必涂抹防晒霜（防止红斑再度加重）',
+          '两周内请避免辛辣食物、饮酒、桑拿及剧烈运动（抑制血管扩张）',
+          '汗蒸、泡澡及过度热刺激会降低治疗效果',
+          '酒精、咖啡因、辛辣食物会刺激血管，请暂时减少摄入'
+        ],
+        suggestKo:[
+          '브이레이저 KTP (532nm 표층 혈관 추가 타겟으로 완성도 향상)',
+          '아스트로돔 오투플러스 관리 (레이저 후 즉시 진정·회복 촉진)',
+          '써마지 (혈관 치료 후 피부 탄력 동시 강화)',
+          '리쥬란힐러 (홍조 치료 후 피부 재생·장벽 강화)'
+        ],
+        suggestCn:[
+          'V-laser KTP（532nm 追加靶向表层血管，提升完成度）',
+          '阿斯特罗多姆 O2+管理（激光后即时镇静·促进恢复）',
+          '热玛吉（血管治疗后同时强化皮肤弹性）',
+          '丽珠兰（红斑治疗后皮肤再生·强化屏障）'
+        ]
+      },
+      // ── 브이레이저 (Long Pulsed KTP 532/1064nm) ──
+      {
+        id:'redness-vlaser', name:'홍조·혈관 레이저 (브이레이저 KTP)', cn:'红斑·血管 V-laser (长脉冲KTP 532/1064nm)',
+        opts:[
+          {label:'파장', key:'wavelength', type:'select', options:['532nm KTP (표층혈관)','1064nm Nd:YAG (심층혈관)','532+1064 복합']},
+          {label:'타겟', key:'target', type:'select', options:['모세혈관 확장','홍조','혈관종','주사']}
+        ],
+        interval:'1~2개월', intervalCn:'每1~2个月',
+        cautionsKo:[
+          '시술 후 일시적인 붉은 기나 열감이 있을 수 있으며 정상입니다',
+          '자외선 차단제를 꼼꼼히 발라주세요',
+          '뜨거운 자극(사우나·찜질·직사광선)은 2주간 피해주세요',
+          '치료 부위를 강하게 문지르지 마세요',
+          '음주·매운 음식·카페인은 당분간 줄여주세요 (혈관 자극 방지)'
+        ],
+        cautionsCn:[
+          '术后可能出现暂时的发红或热感，属于正常现象',
+          '请务必涂抹防晒霜',
+          '两周内请避免热刺激（桑拿·汗蒸·直射阳光）',
+          '请勿用力揉搓施术部位',
+          '请暂时减少饮酒、辛辣食物及咖啡因摄入（防止血管刺激）'
+        ],
+        suggestKo:[
+          '브이빔 퍼펙타 (PDL 595nm 병행으로 홍조·혈관 이중 타겟 완성)',
+          '아스트로돔 오투플러스 관리 (레이저 후 피부 진정 및 혈관 안정화)',
+          '리쥬란힐러 (치료 후 피부 장벽·재생 강화)'
+        ],
+        suggestCn:[
+          'V-beam Perfecta（PDL 595nm配合，完成红斑·血管双靶向治疗）',
+          '阿斯特罗多姆 O2+管理（激光后皮肤镇静及血管稳定化）',
+          '丽珠兰（治疗后强化皮肤屏障·再生）'
+        ]
+      },
+      // ── 아스트로돔 오투플러스 (관리장비) ──
+      {
+        id:'redness-astrodome', name:'아스트로돔 오투플러스 관리', cn:'阿斯特罗多姆 O2+ 管理',
+        opts:[
+          {label:'목적', key:'purpose', type:'select', options:['레이저 후 진정','홍조 진정 관리','피부 재생·수분 보충','복합 관리']},
+          {label:'횟수', key:'count', placeholder:'1', unit:'회'}
+        ],
+        interval:'레이저 후 즉시 또는 2~4주 간격', intervalCn:'激光后即时 或 每2~4周',
+        cautionsKo:[
+          '관리 후 피부가 일시적으로 붉거나 민감할 수 있으며 자연스럽게 완화됩니다',
+          '자외선 차단제를 꼼꼼히 발라주세요',
+          '당일은 자극이 적은 세안제를 사용해 주세요',
+          '충분한 보습 관리를 해주세요'
+        ],
+        cautionsCn:[
+          '管理后皮肤可能暂时出现发红或敏感，会自然缓解',
+          '请务必涂抹防晒霜',
+          '当天请使用温和的洁面产品',
+          '请充分进行保湿护理'
+        ],
+        suggestKo:[
+          '브이빔 퍼펙타 (의료 레이저 병행으로 홍조 근본 치료)',
+          '브이레이저 KTP (혈관 치료 후 관리 병행)',
+          '리쥬란힐러 (피부 장벽 강화 병행)'
+        ],
+        suggestCn:[
+          'V-beam Perfecta（配合医疗激光根本治疗红斑）',
+          'V-laser KTP（血管治疗后配合管理）',
+          '丽珠兰（配合强化皮肤屏障）'
+        ]
+      },
+    ]
+  },
+
+  // ── 체형관리 ──────────────────────────────
+  body: {
+    label: '체형관리·복합', labelCn: '体形·复合', icon: '💪',
+    items: [
+      // ── 온다 (체형관리 버전) ──
+      {
+        id:'onda-body',
+        name:'온다 (지방분해·체형)',
+        cn:'ONDA 微波溶脂 (体型管理)',
+        opts:[
+          {label:'만줄수', key:'lines', placeholder:'9', unit:'만줄'},
+          {label:'부위', key:'area', type:'select', options:['이중턱·하안면 지방','심부볼 지방','이중턱+심부볼','날개살 (상완 지방)','뱃살 (복부 지방)','옆구리·허리','허벅지']}
+        ],
+        interval:'2~3개월', intervalCn:'每2~3个月',
+        cautionsKo:[
+          '시술 후 시술 부위에 미세한 열감이나 부종이 있을 수 있으며 수일 내 완화됩니다',
+          '분해된 지방 배출을 위해 수분 섭취를 충분히 해주세요 (하루 1.5L 이상 권장)',
+          '일주일간 음주·사우나·경락마사지는 피해주세요',
+          '시술 후 가벼운 유산소 운동은 지방 연소에 도움이 됩니다',
+          '고지방·고칼로리 식단은 효과를 저하시킬 수 있으니 주의해 주세요'
+        ],
+        cautionsCn:[
+          '术后施术部位可能出现轻微热感或肿胀，数日内会自然缓解',
+          '为促进脂肪代谢排出，请充分补充水分（每天建议1.5L以上）',
+          '一周内请禁酒、禁桑拿，避免经络按摩',
+          '术后进行适度的有氧运动有助于脂肪燃烧',
+          '高脂高热量饮食会降低治疗效果，请注意饮食管理'
+        ],
+        suggestKo:[
+          '지방분해주사 (브이올렛·벨라콜린) (온다 병행으로 지방분해 시너지 극대화)',
+          '사각턱 보톡스 (하안면 슬림라인 완성)',
+          '온다 리프팅 (지방분해 후 탄력 관리 병행)'
+        ],
+        suggestCn:[
+          '溶脂注射（V·Ollet·BellaCholine）（配합ONDA，最大化脂肪分解协同效果）',
+          '瘦脸针（完成下面部纤细线条）',
+          'ONDA提升（脂肪分解后配합弹性管理）'
+        ]
+      },
+      // ── 지방분해주사 (브이올렛) ──
+      {
+        id:'viollet',
+        name:'지방분해주사 (브이올렛)',
+        cn:'溶脂注射 V·Ollet',
+        opts:[
+          {label:'부위', key:'area', type:'select', options:['이중턱','심부볼·볼 지방','눈밑 지방','날개살 (상완)','뱃살 (복부)','옆구리·러브핸들','허벅지 내측']},
+          {label:'용량', key:'vol', placeholder:'2', unit:'cc'}
+        ],
+        interval:'4~6주 (3~5회)', intervalCn:'每4~6周（3~5次）',
+        cautionsKo:[
+          '시술 후 주사 부위에 붓기·멍·단단한 느낌이 1~2주 정도 지속될 수 있으며 정상입니다',
+          '붓기가 심할 경우 냉찜질을 가볍게 해주세요 (문지르지 마세요)',
+          '일주일간 음주·사우나·격렬한 운동은 피해주세요',
+          '분해된 지방 배출을 위해 수분을 충분히 섭취해 주세요',
+          '시술 부위를 강하게 마사지하거나 압박하지 마세요',
+          '1회보다 3~5회 연속 시술 시 효과가 훨씬 뚜렷합니다'
+        ],
+        cautionsCn:[
+          '术后注射部位可能出现肿胀、淤青或硬结感，持续1~2周属于正常现象',
+          '肿胀较严重时可轻轻冷敷（请勿揉搓）',
+          '一周内请禁酒、禁桑拿及剧烈运动',
+          '请充分补充水分，以促进分解脂肪的排出',
+          '请勿用力按摩或压迫施术部位',
+          '相比单次治疗，连续3~5次治疗效果会更为显著'
+        ],
+        suggestKo:[
+          '온다 (지방분해·체형) (ONDA 고주파 병행으로 지방분해 효과 2배)',
+          '지방분해주사 (벨라콜린) (교대 시술로 효과 유지)',
+          '사각턱 보톡스 (이중턱 시술 후 하안면 슬림 완성)'
+        ],
+        suggestCn:[
+          'ONDA微波溶脂（ONDA高频配합，脂肪분解效果翻倍）',
+          '溶脂注射 BellaCholine（交替治疗维持效果）',
+          '瘦脸针（双下巴治疗后完成下面部纤细）'
+        ]
+      },
+      // ── 지방분해주사 (벨라콜린) ──
+      {
+        id:'bellacholine',
+        name:'지방분해주사 (벨라콜린)',
+        cn:'溶脂注射 BellaCholine',
+        opts:[
+          {label:'부위', key:'area', type:'select', options:['이중턱','심부볼·볼 지방','눈밑 지방','날개살 (상완)','뱃살 (복부)','옆구리·러브핸들','허벅지 내측']},
+          {label:'용량', key:'vol', placeholder:'2', unit:'cc'}
+        ],
+        interval:'4~6주 (3~5회)', intervalCn:'每4~6周（3~5次）',
+        cautionsKo:[
+          '시술 후 주사 부위에 붓기·멍·단단한 느낌이 1~2주 정도 지속될 수 있으며 정상입니다',
+          '붓기가 심할 경우 냉찜질을 가볍게 해주세요 (문지르지 마세요)',
+          '일주일간 음주·사우나·격렬한 운동은 피해주세요',
+          '분해된 지방 배출을 위해 수분을 충분히 섭취해 주세요',
+          '시술 부위를 강하게 마사지하거나 압박하지 마세요',
+          '1회보다 3~5회 연속 시술 시 효과가 훨씬 뚜렷합니다'
+        ],
+        cautionsCn:[
+          '术后注射部位可能出现肿胀、淤青或硬结感，持续1~2周属于正常现象',
+          '肿胀较严重时可轻轻冷敷（请勿揉搓）',
+          '一周内请禁酒、禁桑拿及剧烈运动',
+          '请充分补充水分，以促进分解脂肪的排出',
+          '请勿用力按摩或压迫施术部위',
+          '相比单次治疗，连续3~5次治疗效果会更为显著'
+        ],
+        suggestKo:[
+          '온다 (지방분해·체형) (ONDA 고주파 병행으로 지방분해 효과 극대화)',
+          '지방분해주사 (브이올렛) (교대 시술로 효과 유지)',
+          '사각턱 보톡스 (이중턱 시술 후 하안면 슬림 완성)'
+        ],
+        suggestCn:[
+          'ONDA微波溶脂（ONDA高频配합，最大화脂肪分解效果）',
+          '溶脂注射 V·Ollet（交替治疗维持效果）',
+          '瘦脸针（双下巴治疗后完成下面部纤细）'
+        ]
+      },
+    ]
+  },
+
+  // ── 소시술 ──────────────────────────────
+  minor: {
+    label: '소시술', labelCn: '小项目', icon: '✦',
+    items: [
+      {
+        id:'mole', name:'점 제거', cn:'激光祛痣',
+        opts:[{label:'개수', key:'count', placeholder:'3', unit:'개'}],
+        interval:'필요 시', intervalCn:'按需',
+        cautionsKo:['재생 테이프를 최소 1주일 이상 꼼꼼히 붙여 관리해 주세요','딱지는 손으로 떼지 말고 자연스럽게 탈락하도록 두세요','자외선 차단제를 반드시 사용해 주세요 (색소침착 방지)'],
+        cautionsCn:['请至少贴好再生贴1周以上，认真护理','请让结痂自然脱落，勿用手揭开','请务必涂抹防晒霜（预防色素沉着）'],
+        suggestKo:['헬리오스IV (색소 관리 병행)'],
+        suggestCn:['Helios IV（配合色素管理）']
+      },
+      {
+        id:'syringoma', name:'한관종 제거', cn:'汗管瘤去除',
+        opts:[{label:'개수', key:'count', placeholder:'', unit:'개'}],
+        interval:'필요 시 (재발 시 추가)', intervalCn:'按需（复发时追加）',
+        cautionsKo:['시술 부위를 손으로 건드리지 마세요','재생 크림과 자외선 차단제를 사용해 주세요','눈 주변은 특히 조심스럽게 관리해 주세요'],
+        cautionsCn:['请勿用手触摸施术部位','请使用再生霜和防晒霜','眼周部位请特别小心护理'],
+        suggestKo:['아이리쥬란 (눈가 재생 촉진 병행)','아그네스 (재발 방지 심화 치료)'],
+        suggestCn:['眼部丽珠兰（配合促进眼周再生）','雅格斯RF（深化治疗预防复发）']
+      },
+      {
+        id:'milia', name:'비립종 제거', cn:'粟丘疹去除',
+        opts:[{label:'개수', key:'count', placeholder:'', unit:'개'}],
+        interval:'필요 시', intervalCn:'按需',
+        cautionsKo:['시술 부위를 손으로 건드리지 마세요','세안 시 강하게 문지르지 마세요','보습제와 자외선 차단제를 사용해 주세요'],
+        cautionsCn:['请勿用手触摸施术部位','洗脸时请勿用力揉搓','请使用保湿霜和防晒霜'],
+        suggestKo:['스킨보톡스 (모공·피부결 개선 병행)'],
+        suggestCn:['水光瘦脸针（配合改善毛孔和肤质）']
+      },
+      {
+        id:'extraction', name:'여드름 압출', cn:'痤疮挤压处理',
+        opts:[{label:'부위', key:'area', placeholder:'이마, 볼', unit:''}],
+        interval:'필요 시', intervalCn:'按需',
+        cautionsKo:['압출 후 해당 부위는 붉거나 일시적으로 상처처럼 보일 수 있습니다','손으로 건드리지 말고 자연스럽게 회복되도록 두세요','재생 크림과 자외선 차단제를 사용해 주세요'],
+        cautionsCn:['挤压后该部位可能会发红或暂时看起来像伤口','请勿用手触摸，让其自然恢复','请使用再生霜和防晒霜'],
+        suggestKo:['골드PTT (피지선 근본 관리로 재발 방지)','아그네스 (반복 여드름 심화 치료)'],
+        suggestCn:['黄金PTT（皮脂腺根本管理，预防复发）','雅格斯RF（复发性痤疮深化治疗）']
+      },
+      {
+        id:'hair-removal',
+        name:'레이저 제모',
+        cn:'激光脱毛',
+        opts:[
+          {label:'부위', key:'area', type:'select', options:[
+            '인중 (코 아래)',
+            '코털',
+            '턱·턱선',
+            '구렛나루·옆볼',
+            '얼굴 전체',
+            '겨드랑이',
+            '팔 (전체)',
+            '팔 (하박)',
+            '다리 (전체)',
+            '다리 (하퇴)',
+            '비키니 라인',
+            '등·어깨',
+            '복부',
+          ]},
+          {label:'회차', key:'session', placeholder:'1', unit:'회차'},
+        ],
+        interval:'4~6주 (총 6~10회)', intervalCn:'每4~6周（共6~10次）',
+        cautionsKo:[
+          '시술 후 해당 부위에 붉은 기나 모낭 주변 부종이 있을 수 있으며 수일 내 사라집니다',
+          '시술 당일 뜨거운 샤워·목욕·사우나·수영은 피해주세요',
+          '시술 후 1~2일간 강한 향의 데오도란트·로션 사용을 피해주세요',
+          '자외선 차단제를 꼼꼼히 발라주세요 — 자외선 노출은 색소침착의 원인이 됩니다',
+          '시술 2주 전부터 왁싱·핀셋 제모는 금지해 주세요 (면도는 가능)',
+          '시술 직전 면도를 권장드립니다 (당일 내원 전 면도)',
+          '피부가 태닝된 상태에서는 시술이 어려울 수 있으니 직사광선 노출을 피해주세요',
+          '효과는 보통 4~6회 이후부터 뚜렷하게 나타나며 개인차가 있습니다'
+        ],
+        cautionsCn:[
+          '术后施术部位可能出现发红或毛囊周围轻微肿胀，数日内会自然消退',
+          '当天请避免热水澡·泡澡·桑拿·游泳',
+          '术后1~2天请避免使用强香味的止汗剂·乳液',
+          '请务必涂抹防晒霜 — 紫外线照射会导致色素沉着',
+          '治疗前2周请停止蜡脱·镊子拔毛（剃毛可以）',
+          '建议在治疗前剃毛（就诊当天来院前剃毛）',
+          '皮肤晒黑状态下可能无法进行治疗，请避免直接日晒',
+          '效果通常在4~6次后开始明显，存在个体差异'
+        ],
+        suggestKo:[
+          '노블린 755nm (알렉산드라이트 레이저 병행으로 굵고 짙은 모에 효과적)',
+          '골드PTT (제모 후 피지·모공 관리 병행)',
+          '스킨보톡스 (제모 부위 피부결·모공 개선 병행)'
+        ],
+        suggestCn:[
+          'Nobelin 755nm（亚历山大激光配합，对粗黑毛效果更佳）',
+          '黄金PTT（脱毛后配합皮脂·毛孔管理）',
+          '水光瘦脸针（脱毛部位肤质·毛孔改善配합）'
+        ]
+      },
+    ]
+  },
+};
+// 상태
+// ══════════════════════════════════════════
+let selectedTreatments = {}; // {id: {item, opts:{}}}
+let currentCat = 'lifting';
+let previewLang = 'ko';
+let generatedReport = null;
+
+// ══════════════════════════════════════════
+// 초기화
+// ══════════════════════════════════════════
+// ── 향후 추천 시술 상태 ──
+let recommendedItems = []; // [{item, catKey, reason}]
+
+// 전체 시술 목록 평탄화 (검색용)
+function getAllItems() {
+  const all = [];
+  Object.entries(TREATMENT_DB).forEach(([catKey, cat]) => {
+    cat.items.forEach(item => {
+      all.push({ item, catKey, catLabel: cat.label, catIcon: cat.icon });
+    });
+  });
+  return all;
+}
+
+function searchRecommend(val) {
+  const dropdown = document.getElementById('rec-dropdown');
+  if (!val.trim()) { dropdown.classList.remove('open'); return; }
+  const q = val.toLowerCase();
+  const results = getAllItems().filter(({ item }) =>
+    item.name.toLowerCase().includes(q) ||
+    (item.cn||'').toLowerCase().includes(q)
+  ).slice(0, 12);
+
+  if (!results.length) { dropdown.classList.remove('open'); return; }
+
+  dropdown.innerHTML = results.map(({ item, catKey, catLabel, catIcon }) => `
+    <div class="rec-drop-item" onclick="addRecommend('${catKey}','${item.id}')">
+      <div style="display:flex;align-items:center;flex:1;min-width:0;">
+        <span class="rec-drop-name">${item.name}</span>
+        <span class="rec-drop-cn">${(item.cn||item.name||'').split('(')[0].trim()}</span>
+      </div>
+      <span class="rec-drop-cat">${catIcon} ${catLabel}</span>
+    </div>`).join('');
+  dropdown.classList.add('open');
+}
+
+function showRecDropdown() {
+  const val = document.getElementById('rec-search').value;
+  if (val.trim()) searchRecommend(val);
+}
+
+function addRecommend(catKey, itemId) {
+  // 중복 체크
+  if (recommendedItems.find(r => r.item.id === itemId)) {
+    showToast('이미 추가된 시술입니다');
+    closeRecDropdown();
+    return;
+  }
+  // 이번 시술과 중복 체크
+  if (selectedTreatments[itemId]) {
+    showToast('이번 시술에 포함된 항목입니다');
+    closeRecDropdown();
+    return;
+  }
+  const item = TREATMENT_DB[catKey].items.find(i => i.id === itemId);
+  if (!item) return;
+
+  recommendedItems.push({ item, catKey, reason: '' });
+  closeRecDropdown();
+  document.getElementById('rec-search').value = '';
+  renderRecList();
+}
+
+function removeRecommend(itemId) {
+  recommendedItems = recommendedItems.filter(r => r.item.id !== itemId);
+  renderRecList();
+}
+
+function updateRecReason(itemId, val) {
+  const r = recommendedItems.find(r => r.item.id === itemId);
+  if (r) r.reason = val;
+}
+
+function closeRecDropdown() {
+  document.getElementById('rec-dropdown').classList.remove('open');
+}
+
+function renderRecList() {
+  const list = document.getElementById('rec-list');
+  if (!recommendedItems.length) {
+    list.innerHTML = '<div class="rec-empty">← 좌측 사이드바에서 시술의 [✦] 버튼을 눌러 추가하세요</div>';
+    return;
+  }
+  list.innerHTML = recommendedItems.map(({ item, reason }) => `
+    <div class="rec-card">
+      <div class="rec-card-left">
+        <div class="rec-card-name">${item.name}</div>
+        <div class="rec-card-cn">${(item.cn||item.name||'').split('(')[0].trim()} · ${item.interval}</div>
+        <textarea class="rec-reason-input"
+          placeholder="추천 이유 (선택) — 예) 피부가 얇으신 편이라 써마지로 표피 탄력을 잡아주시면 좋을 것 같습니다"
+          oninput="updateRecReason('${item.id}', this.value)"
+        >${reason}</textarea>
+      </div>
+      <button class="rec-remove-btn" onclick="removeRecommend('${item.id}')">
+        <svg viewBox="0 0 10 10" fill="none"><line x1="1" y1="1" x2="9" y2="9"/><line x1="9" y1="1" x2="1" y2="9"/></svg>
+      </button>
+    </div>`).join('');
+}
+
+// 클릭 외부 닫기
+document.addEventListener('click', e => {
+  if (!e.target.closest('.rec-search-wrap')) closeRecDropdown();
+});
+
+function getRecommendSummary() {
+  return recommendedItems.map(r =>
+    `- ${r.item.name} (${(r.item.cn||r.item.name||'').split('(')[0].trim()}) · 권장주기: ${r.item.interval}${r.reason ? ` · 추천이유: ${r.reason}` : ''}`
+  ).join('\n');
+}
+
+// optStr을 중문으로 변환 (단위 번역)
+function translateOptStr(optStr, item) {
+  if (!optStr) return '';
+  return optStr
+    .replace(/(\d+)샷/g, '$1发')
+    .replace(/(\d+)만줄/g, '$1条')
+    .replace(/(\d+)cc/g, '$1cc')
+    .replace(/(\d+)U/g, '$1U')
+    .replace(/(\d+)가닥/g, '$1根')
+    .replace(/(\d+)패스/g, '$1次')
+    .replace(/(\d+)회차/g, '第$1次')
+    .replace(/회차/g, '次')
+    .replace(/(\d+)회/g, '$1次')
+    .replace(/심부볼\+턱라인/g, '深层颊部+下颌线')
+    .replace(/심부볼·볼륨/g, '深层颊部·容量')
+    .replace(/심부볼 지방/g, '深层颊部脂肪')
+    .replace(/턱라인·하안면/g, '下颌线·下面部')
+    .replace(/이중턱 개선/g, '双下巴改善')
+    .replace(/이중턱·하안면 지방/g, '双下巴·下面部脂肪')
+    .replace(/이중턱\+심부볼/g, '双下巴+深层颊部')
+    .replace(/전체 \(심부볼·턱라인·이중턱\)/g, '全脸（颊·颌·双下巴）')
+    .replace(/눈가·이마/g, '眼周·额头')
+    .replace(/전체 얼굴/g, '全脸')
+    .replace(/날개살 \(상완 지방\)/g, '蝴蝶袖（上臂脂肪）')
+    .replace(/날개살 \(상완\)/g, '蝴蝶袖（上臂）')
+    .replace(/뱃살 \(복부 지방\)/g, '腹部脂肪')
+    .replace(/뱃살 \(복부\)/g, '腹部')
+    .replace(/옆구리·허리/g, '腰侧·腰部')
+    .replace(/허벅지/g, '大腿')
+    .replace(/눈꼬리 주름 \(crow.s feet\)/g, '鱼尾纹')
+    .replace(/눈밑 잔주름/g, '眼下细纹')
+    .replace(/눈꼬리\+눈밑 복합/g, '鱼尾纹+眼下综合')
+    .replace(/눈밑 스킨보톡스/g, '眼下水光瘦脸针')
+    .replace(/코어톡스/g, 'Coretox')
+    .replace(/메디톡스/g, 'Meditoxin')
+    .replace(/이노톡스/g, 'Innotox')
+    .replace(/나보타/g, 'Nabota')
+    .replace(/레스틸렌 리프트/g, '瑞蓝Lyft')
+    .replace(/레스틸렌 키스/g, '瑞蓝Kysse')
+    .replace(/쥬비덤 볼루마/g, '乔雅登Voluma')
+    .replace(/쥬비덤 볼벨라/g, '乔雅登Volbella')
+    .replace(/쥬비덤 볼리프트/g, '乔雅登Volift')
+    .replace(/래디어스/g, '瑞得喜')
+    .replace(/벨로테로 소프트/g, 'Belotero Soft')
+    .replace(/Ablative \(박피·흉터\)/g, 'Ablative（剥脱·疤痕）')
+    .replace(/Non-ablative \(리프팅·모공\)/g, 'Non-ablative（提升·毛孔）')
+    .replace(/Hybrid \(복합\)/g, 'Hybrid（复合）')
+    .replace(/저밀도 \(민감성·첫시술\)/g, '低密度（敏感·首次）')
+    .replace(/중밀도 \(일반\)/g, '中密度（一般）')
+    .replace(/고밀도 \(색소 심화\)/g, '高密度（深化色素）')
+    .replace(/RF 단극/g, 'RF单极')
+    .replace(/RF 양극/g, 'RF双极')
+    .replace(/I팁\(절연\)/g, 'I针（绝缘）')
+    .replace(/I팁\(절연·피지선\)/g, 'I针（绝缘·皮脂腺）')
+    .replace(/비절연/g, '非绝缘')
+    .replace(/PDO/g, 'PDO')
+    .replace(/PCL/g, 'PCL')
+    .replace(/PLLA/g, 'PLLA')
+    .replace(/볼·하안면/g, '颊·下面部')
+    .replace(/피지선 타겟/g, '皮脂腺靶向')
+    .replace(/한관종/g, '汗管瘤')
+    .replace(/비립종/g, '粟丘疹')
+    .replace(/반복성 여드름/g, '复发性痤疮')
+    .replace(/낭종성 여드름/g, '囊肿性痤疮')
+    .replace(/포함/g, '含')
+    .replace(/미포함/g, '不含')
+    .replace(/DIA FX 프락셔널 \(색소·모공\)/g, 'DIA FX点阵（色素·毛孔）')
+    .replace(/토닝 \(기미·잡티\)/g, '调肤（黄褐斑·斑点）')
+    .replace(/컴비 \(복합\)/g, '复合')
+    .replace(/인중 \(코 아래\)/g, '人中（鼻下）')
+    .replace(/코털/g, '鼻毛')
+    .replace(/턱·턱선/g, '下巴·下颌线')
+    .replace(/구렛나루·옆볼/g, '鬓角·侧脸')
+    .replace(/얼굴 전체/g, '全脸')
+    .replace(/겨드랑이/g, '腋下')
+    .replace(/팔 \(전체\)/g, '手臂（全部）')
+    .replace(/팔 \(하박\)/g, '前臂')
+    .replace(/다리 \(전체\)/g, '腿部（全部）')
+    .replace(/다리 \(하퇴\)/g, '小腿')
+    .replace(/비키니 라인/g, '比基尼线')
+    .replace(/등·어깨/g, '背部·肩部')
+    .replace(/복부/g, '腹部')
+    .replace(/전체/g, '全部')
+    .replace(/제모/g, '脱毛')
+    .replace(/주근깨·잡티 제거/g, '祛雀斑·色斑')
+    .replace(/기미 토닝/g, '黄褐斑调肤')
+    .replace(/색소성 병변/g, '色素性病变');
+}
+
+window.addEventListener('load', () => {
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+  buildCatTabs();
+  renderTreatmentList('lifting');
+  renderSelectedSummary();
+
+  // URL 파라미터 처리
+  const params = new URLSearchParams(window.location.search);
+  const tokenFromUrl = params.get('token');
+  const chartFromUrl = params.get('chart');
+  const visitFromUrl = params.get('visit');
+
+  if (tokenFromUrl) {
+    // ── 의사 모드: 토큰 검증 후 진입 ──
+    verifyDoctorToken(tokenFromUrl);
+  } else if (chartFromUrl) {
+    document.getElementById('f-chart').value = chartFromUrl;
+    loadPatientInfo(chartFromUrl, visitFromUrl);
+  }
+});
+
+// ── 의사 모드 ──────────────────────────────────────────────
+let isDoctorMode = false;
+
+async function verifyDoctorToken(token) {
+  // SB 초기화 대기
+  if (typeof SB === 'undefined' || !SB) {
+    showDoctorBanner('error', '❌ Supabase 연결 중... 잠시 후 새로고침해 주세요');
+    setTimeout(() => verifyDoctorToken(token), 1000);
+    return;
+  }
+
+  showDoctorBanner('loading', '🔐 링크 확인 중...');
+
+  try {
+    const { data, error } = await SB.rpc('verify_doctor_token', { p_token: token });
+
+    if (error) {
+      console.error('verify_doctor_token RPC 오류:', error);
+      // RPC 함수가 없는 경우
+      if (error.code === 'PGRST202' || error.message?.includes('not found') || error.message?.includes('does not exist')) {
+        showDoctorBanner('error',
+          `❌ 토큰 검증 함수가 설치되지 않았습니다.<br>
+           <span style="font-size:11px;">관리자에게 fix_report_token.sql 실행을 요청해 주세요.</span>`
+        );
+      } else {
+        showDoctorBanner('error', '❌ 오류: ' + (error.message || error.code || '알 수 없음'));
+      }
+      return;
+    }
+
+    if (!data) {
+      showDoctorBanner('error', '❌ 응답 없음. 링크가 올바르지 않습니다.');
+      return;
+    }
+
+    if (!data.success) {
+      showDoctorBanner('error',
+        `❌ ${data.message || '링크가 만료되었거나 올바르지 않습니다.'}<br>
+         <span style="font-size:11px;color:var(--text-3);">사유: ${data.reason||'-'} · 관리자에게 새 링크를 요청해 주세요.</span>`
+      );
+      return;
+    }
+
+    // 의사 모드 활성화
+    isDoctorMode = true;
+
+    showDoctorBanner('success',
+      `✅ <b>${data.patient_name}</b> 환자 리포트 작성 모드<br>
+       <span style="font-size:11px;color:var(--text-3);">
+         차트번호: ${data.chart_number} · 담당의: ${data.doctor_name || '미지정'} · 내원일: ${data.visit_date || '-'}
+       </span>`
+    );
+
+    setDoctorModeUI();
+
+    // 환자 정보 자동 로드
+    document.getElementById('f-chart').value = data.chart_number;
+    if (data.doctor_name) {
+      const docEl = document.getElementById('f-doctor');
+      if (docEl) {
+        for (let opt of docEl.options) {
+          if (opt.value.startsWith(data.doctor_name)) { docEl.value = opt.value; break; }
+        }
+      }
+    }
+    await loadPatientInfo(data.chart_number, data.visit_id);
+
+  } catch(e) {
+    console.error('verifyDoctorToken 예외:', e);
+    showDoctorBanner('error', '❌ 오류: ' + (e.message || e.toString()));
+  }
+}
+
+function showDoctorBanner(type, html) {
+  let banner = document.getElementById('doctor-mode-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'doctor-mode-banner';
+    banner.style.cssText = `
+      position:fixed;top:0;left:0;right:0;z-index:500;
+      padding:10px 20px;font-size:13px;line-height:1.8;
+      text-align:center;font-family:'Noto Sans KR',sans-serif;
+      box-shadow:0 2px 12px rgba(0,0,0,0.1);
+    `;
+    document.body.appendChild(banner);
+    // 배너 높이만큼 레이아웃 아래로
+    document.querySelector('.layout').style.marginTop = '52px';
+    document.querySelector('.layout').style.height = 'calc(100vh - 52px)';
+  }
+  if (type === 'loading') {
+    banner.style.background = '#F7F8FC';
+    banner.style.color = 'var(--text-3, #9090B0)';
+    banner.style.borderBottom = '1px solid #E4E6F0';
+  } else if (type === 'success') {
+    banner.style.background = 'linear-gradient(135deg, #FFF0F5, #FFE4EE)';
+    banner.style.color = '#C4395A';
+    banner.style.borderBottom = '2px solid #E8537A';
+  } else if (type === 'error') {
+    banner.style.background = '#FEF0EE';
+    banner.style.color = '#E8574A';
+    banner.style.borderBottom = '2px solid #E8574A';
+  }
+  banner.innerHTML = html;
+}
+
+function setDoctorModeUI() {
+  // 저장 버튼 텍스트 변경
+  const saveBtn = document.getElementById('save-btn');
+  if (saveBtn) {
+    saveBtn.textContent = '💾 리포트 저장 (관리자 검토 후 공개)';
+    saveBtn.style.background = 'linear-gradient(135deg, #4C7EF4, #2D5CC8)';
+    saveBtn.style.boxShadow = '0 4px 14px rgba(76,126,244,0.35)';
+  }
+
+  // save-status 배너에서 공개 버튼 숨기기
+  const origPublish = publishNow;
+  window.publishNow = function() {
+    showToast('⚠️ 공개는 관리자만 할 수 있습니다');
+  };
+}
+
+async function loadPatientInfo(chart, visitId) {
+  try {
+    // 1. 환자 기본 정보 조회
+    const { data: patient } = await SB
+      .from('patients')
+      .select('name, nationality')
+      .eq('chart_number', chart)
+      .single();
+
+    if (patient) {
+      document.getElementById('f-name').value = patient.name || '';
+      if (patient.nationality === '중국') document.getElementById('f-nation').value = '중국';
+      else if (patient.nationality === '한국') document.getElementById('f-nation').value = '한국';
+    }
+
+    // 2. 최근 내원 정보 조회
+    let resolvedVisitId = visitId;
+    let visitData = null;
+    if (visitId) {
+      const { data: visit } = await SB
+        .from('visits')
+        .select('id, visit_date, doctor, treatments, feedback_status, memo')
+        .eq('id', visitId)
+        .single();
+
+      if (visit) {
+        visitData = visit;
+        resolvedVisitId = visit.id;
+        if (visit.visit_date) document.getElementById('f-date').value = visit.visit_date;
+        if (visit.doctor) {
+          const docSelect = document.getElementById('f-doctor');
+          for (let opt of docSelect.options) {
+            if (opt.value.startsWith(visit.doctor)) { docSelect.value = opt.value; break; }
+          }
+        }
+      }
+    }
+
+    // 3. 기존 리포트 조회 → 있으면 수정 모드 안내
+    if (resolvedVisitId) {
+      const { data: existReport } = await SB
+        .from('reports')
+        .select('id, is_published, created_at, greeting_ko, overview_ko, closing_ko, treatments_ko, recommendations_ko, greeting_cn, overview_cn, closing_cn, treatments_cn, recommendations_cn')
+        .eq('visit_id', resolvedVisitId)
+        .maybeSingle();
+
+      if (existReport) {
+        savedReportId = existReport.id;
+        savedVisitId  = resolvedVisitId;
+
+        // ── 기존 리포트를 폼 + 미리보기에 동시 로드 ──
+        const parseJson = v => {
+          try { return typeof v === 'string' ? JSON.parse(v||'[]') : (v||[]); }
+          catch { return []; }
+        };
+
+        const existReportKo = {
+          greeting:        existReport.greeting_ko        || '',
+          overview:        existReport.overview_ko         || '',
+          closing:         existReport.closing_ko          || '',
+          treatments:      parseJson(existReport.treatments_ko),
+          recommendations: parseJson(existReport.recommendations_ko),
+        };
+        const existReportCn = {
+          greeting:        existReport.greeting_cn        || '',
+          overview:        existReport.overview_cn         || '',
+          closing:         existReport.closing_cn          || '',
+          treatments:      parseJson(existReport.treatments_cn),
+          recommendations: parseJson(existReport.recommendations_cn),
+        };
+
+        // ── 기존 중국어 리포트에 한글 잔존 시 자동 정리 ──
+        const HANGUL_RE_LOAD = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+        if (HANGUL_RE_LOAD.test(JSON.stringify(existReportCn))) {
+          console.warn('⚠️ 기존 리포트에 한글 잔존 - 자동 정리');
+          const cleaned = postProcessChinese(existReportCn);
+          existReportCn.greeting = cleaned.greeting || existReportCn.greeting;
+          existReportCn.overview = cleaned.overview || existReportCn.overview;
+          existReportCn.closing  = cleaned.closing  || existReportCn.closing;
+          existReportCn.treatments = cleaned.treatments || existReportCn.treatments;
+          existReportCn.recommendations = cleaned.recommendations || existReportCn.recommendations;
+
+          if (HANGUL_RE_LOAD.test(JSON.stringify(existReportCn))) {
+            console.log('🔄 사전 매핑 후에도 한글 잔존 - AI 추출 번역 시도');
+            const aiCleaned = await aiTranslateRemainingHangul(existReportCn);
+            Object.assign(existReportCn, aiCleaned);
+          }
+          console.log('✅ 기존 리포트 한글 정리 완료');
+        }
+
+        // ── 시술 목록 폼에 복원 ──
+        const treatNamesToRestore = visitData?.treatments?.length
+          ? visitData.treatments
+          : existReportKo.treatments.map(t => t.name).filter(Boolean);
+
+        if (treatNamesToRestore.length) {
+          let matched = 0;
+          treatNamesToRestore.forEach(treatName => {
+            if (!treatName) return;
+            const nameClean = treatName.trim();
+            // DB 전체에서 이름으로 시술 찾기 (다양한 방식으로 매칭)
+            for (const [catKey, cat] of Object.entries(TREATMENT_DB)) {
+              if (!cat.items) continue;
+              for (const item of cat.items) {
+                const iName = item.name || '';
+                const iCn   = item.cn   || '';
+                const match =
+                  iName === nameClean ||
+                  iName.includes(nameClean) ||
+                  nameClean.includes(iName) ||
+                  iCn.includes(nameClean) ||
+                  nameClean.includes(iCn.split(' ')[0]);
+                if (match && !selectedTreatments[item.id]) {
+                  selectedTreatments[item.id] = { item: {...item, opts: item.opts || []}, catKey, opts: {} };
+                  matched++;
+                  break;
+                }
+              }
+            }
+          });
+          if (matched > 0) {
+            renderTreatmentList(currentCat);
+            renderSelectedSummary();
+            showToast(`✅ 시술 ${matched}개 자동 복원`);
+          }
+        }
+
+        // ── 추가 메모 복원 ──
+        // overview에서 특이사항 없으면 visits.memo 사용
+        if (visitData?.memo) {
+          document.getElementById('f-memo').value = visitData.memo;
+        }
+
+        // ── treatItems 구성 (미리보기용) ──
+        const existTreatItems = existReportKo.treatments.map(t => ({
+          item: { name: t.name || '', cn: t.name || '' },
+          optStr: '', productDescKo: '', productDescCn: '',
+        }));
+
+        generatedReport = {
+          reportKo:   existReportKo,
+          reportCn:   existReportCn,
+          treatItems: existTreatItems,
+          name, chart,
+          doctor:   document.getElementById('f-doctor').value.split('|')[0] || '',
+          doctorCn: document.getElementById('f-doctor').value.split('|')[1] || '',
+          date:     document.getElementById('f-date').value,
+          nation:   document.getElementById('f-nation').value,
+        };
+
+        // generatedReport에 영어 리포트도 추가 (한국어 복사로 시작)
+        const existReportEn = { ...existReportKo };
+        generatedReport.reportEn = existReportEn;
+
+        // ── 미리보기 렌더링 ──
+        renderPreview(generatedReport);
+
+        // ── 직접 편집 패널 열기 (영어 포함) ──
+        showDirectEditPanel(existReportKo, existReportCn, existReportEn);
+
+        onFormChange();
+
+        // ── 저장 상태 배너 ──
+        const statusEl = document.getElementById('save-status');
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          if (existReport.is_published) {
+            statusEl.style.borderTopColor = '#C3E6CB';
+            statusEl.innerHTML = `
+              <div style="font-weight:700;color:#22A06B;margin-bottom:6px;">✅ 공개된 리포트 — 기존 내용이 표시됩니다</div>
+              <div style="color:#4A4A6A;font-size:11px;margin-bottom:10px;">
+                AI 재생성 또는 수정 후 <b>[✦ DB 저장]</b>을 누르면 환자 포털에 즉시 반영됩니다.
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button onclick="saveReport()" style="padding:7px 16px;background:#F7F8FA;color:#4A4A6A;border:1.5px solid #E4E6F0;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">💾 수정 저장</button>
+              </div>
+              <div id="publish-status" style="margin-top:8px;font-size:11px;"></div>`;
+          } else {
+            statusEl.style.borderTopColor = '#FFD699';
+            statusEl.innerHTML = `
+              <div style="font-weight:700;color:#F0963A;margin-bottom:6px;">📝 저장된 리포트 (미공개) — 기존 내용이 표시됩니다</div>
+              <div style="color:#4A4A6A;font-size:11px;margin-bottom:10px;">
+                AI 재생성 또는 수정 후 저장하거나, 바로 공개할 수 있습니다.
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button onclick="saveReport()" style="padding:7px 16px;background:#F7F8FA;color:#4A4A6A;border:1.5px solid #E4E6F0;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">💾 수정 저장</button>
+                <button onclick="publishNow()" id="publish-btn" style="padding:7px 16px;background:#E8537A;color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">📤 공개하기</button>
+              </div>
+              <div id="publish-status" style="margin-top:8px;font-size:11px;"></div>`;
+          }
+        }
+
+        showToast(`✅ ${patient?.name || chart} · 기존 리포트 불러오기 완료`);
+      } else {
+        showToast(`✅ ${patient?.name || chart} 환자 정보 불러오기 완료`);
+      }
+    } else {
+      showToast(`✅ ${patient?.name || chart} 환자 정보 불러오기 완료`);
+    }
+
+    onFormChange();
+  } catch(e) {
+    console.log('환자 정보 조회 실패:', e.message);
+  }
+}
+
+// ── 직접 편집 패널 ──
+function showDirectEditPanel(reportKo, reportCn, reportEn) {
+  // 모달용 편집창에 데이터 채워두기 (모달 열기는 사용자 클릭 시)
+
+  document.getElementById('edit-greeting-ko').value = reportKo?.greeting || '';
+  document.getElementById('edit-overview-ko').value  = reportKo?.overview  || '';
+  document.getElementById('edit-closing-ko').value   = reportKo?.closing   || '';
+
+  document.getElementById('edit-greeting-cn').value = reportCn?.greeting || '';
+  document.getElementById('edit-overview-cn').value  = reportCn?.overview  || '';
+  document.getElementById('edit-closing-cn').value   = reportCn?.closing   || '';
+
+  const en = reportEn || reportKo;
+  const eg = document.getElementById('edit-greeting-en');
+  const eo = document.getElementById('edit-overview-en');
+  const ec = document.getElementById('edit-closing-en');
+  if(eg) eg.value = en?.greeting || '';
+  if(eo) eo.value = en?.overview  || '';
+  if(ec) ec.value = en?.closing   || '';
+}
+
+
+// ── 편집 모달 열기/닫기 ──
+function openEditModal() {
+  if (!generatedReport) {
+    showToast('먼저 리포트를 생성해 주세요');
+    return;
+  }
+  // 현재 generatedReport 내용을 textarea에 동기화
+  const ko = generatedReport.reportKo || {};
+  const cn = generatedReport.reportCn || {};
+  const en = generatedReport.reportEn || generatedReport.reportKo || {};
+
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  setVal('edit-greeting-ko', ko.greeting);
+  setVal('edit-overview-ko', ko.overview);
+  setVal('edit-closing-ko', ko.closing);
+  setVal('edit-greeting-cn', cn.greeting);
+  setVal('edit-overview-cn', cn.overview);
+  setVal('edit-closing-cn', cn.closing);
+  setVal('edit-greeting-en', en.greeting);
+  setVal('edit-overview-en', en.overview);
+  setVal('edit-closing-en', en.closing);
+
+  const overlay = document.getElementById('edit-modal-overlay');
+  if (overlay) {
+    overlay.classList.add('open');
+    overlay.style.display = 'flex';
+  }
+}
+
+function closeEditModal() {
+  const overlay = document.getElementById('edit-modal-overlay');
+  if (overlay) {
+    overlay.classList.remove('open');
+    overlay.style.display = 'none';
+  }
+  // 미리보기 강제 갱신
+  if (generatedReport) renderPreview(generatedReport);
+}
+
+// ESC 키로 닫기
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const overlay = document.getElementById('edit-modal-overlay');
+    if (overlay && overlay.classList.contains('open')) closeEditModal();
+  }
+});
+
+// 오버레이 외부 클릭으로 닫기
+document.addEventListener('DOMContentLoaded', () => {
+  const overlay = document.getElementById('edit-modal-overlay');
+  if (overlay) {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeEditModal();
+    });
+  }
+});
+
+// ── 편집 내용 AI 번역 ──
+async function translateTo(targetLang) {
+  const koGreeting = document.getElementById('edit-greeting-ko')?.value || '';
+  const koOverview = document.getElementById('edit-overview-ko')?.value || '';
+  const koClosing  = document.getElementById('edit-closing-ko')?.value  || '';
+
+  if (!koGreeting && !koOverview && !koClosing) {
+    showToast('번역할 한국어 내용이 없습니다');
+    return;
+  }
+
+  const btn = document.getElementById(`translate-${targetLang}-btn`);
+  if (btn) { btn.disabled = true; btn.textContent = '번역 중...'; }
+
+  const langLabel = targetLang === 'cn' ? '중국어(简体)' : '영어';
+  const prompt = targetLang === 'cn'
+    ? `请将以下韩文皮肤科诊疗报告完整翻译成中文简体。
+
+⚠️ 严格规则:
+1. 必须100%翻译所有韩文,绝对不能保留任何 가-힣 ㄱ-ㅎ 范围的韩文字符
+2. 韩医学术语对照: 탄력저하→弹力下降, 팔자주름→法令纹, 눈가 잔주름→眼角细纹, 입가 주름→嘴角纹, 거친 피부결→粗糙肤质, 칙칙한 피부톤→暗沉肤色, 잡티→杂斑, 주근깨→雀斑, 확산성 홍조→弥漫性红晕, 복합성→混合性, 얇은 피부→薄皮肤, 장벽 약화→屏障弱化, 어두운 편 (고피그먼트)→偏暗（高色素）, 콜라겐→胶原蛋白, 모공→毛孔, 흉터→疤痕, 처짐→下垂, 리프팅→提升
+3. 保持JSON格式不变,只输出JSON,不要包含任何其他文字
+
+{"greeting":${JSON.stringify(koGreeting)},"overview":${JSON.stringify(koOverview)},"closing":${JSON.stringify(koClosing)}}`
+    : `You are a professional medical translator. Translate the following Korean dermatology treatment report into natural, warm, professional ENGLISH suitable for an international patient.
+
+⚠️ STRICT RULES:
+1. Output MUST be 100% English. ABSOLUTELY NO Korean characters (가-힣, ㄱ-ㅎ) and NO Chinese characters (一-龯) in the output.
+2. Translate ALL Korean medical terms accurately to English:
+   - 탄력저하 → loss of skin elasticity
+   - 팔자주름 → nasolabial folds
+   - 눈가 잔주름 → fine lines around the eyes
+   - 입가 주름 → lip wrinkles
+   - 이마 주름 → forehead lines
+   - 미간 주름 → glabellar lines / frown lines
+   - 거친 피부결 → rough skin texture
+   - 칙칙한 피부톤 → dull skin tone
+   - 잡티 → blemishes
+   - 주근깨 → freckles
+   - 확산성 홍조 → diffuse redness
+   - 복합성 → combination type
+   - 얇은 피부 → thin skin
+   - 장벽 약화 → weakened skin barrier
+   - 어두운 편 (고피그먼트) → tendency toward darker pigmentation (high pigment)
+   - 콜라겐 → collagen
+   - 모공 → pores
+   - 흉터 → scars
+   - 처짐 → sagging
+   - 리프팅 → lifting
+   - 속건조 → inner dryness / dehydration
+   - 수분부족 → moisture deficiency
+   - 반응성 → reactive sensitivity
+   - 홍조 잘 생김 → tendency to flush easily
+3. Use a warm, reassuring, patient-friendly tone.
+4. Keep JSON structure intact. Output JSON ONLY, no markdown code blocks, no explanations.
+
+Source Korean text:
+{"greeting":${JSON.stringify(koGreeting)},"overview":${JSON.stringify(koOverview)},"closing":${JSON.stringify(koClosing)}}`;
+
+  try {
+    const res = await fetch('/.netlify/functions/ai-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      throw new Error(`API 오류 (${res.status})`);
+    }
+
+    const data = await res.json();
+    let raw = data.content?.[0]?.text || '';
+    raw = raw.replace(/```json|```/g, '').trim();
+
+    let translated;
+    try {
+      translated = JSON.parse(raw);
+    } catch(parseErr) {
+      console.error('JSON 파싱 실패. 원본 응답:', raw);
+      throw new Error('AI 응답 파싱 실패');
+    }
+
+    // ── 중국어 번역 시 한글 잔존 검증 + 재번역 ──
+    if (targetLang === 'cn') {
+      const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+      const checkHangul = () => HANGUL_RE.test((translated.greeting||'') + (translated.overview||'') + (translated.closing||''));
+
+      if (checkHangul()) {
+        console.warn('⚠️ 중국어 번역에 한글 잔존 - 재번역 시도');
+        showToast('🔄 한글 잔존 발견 → 재번역 중...');
+        try {
+          const fixPrompt = `下面的JSON中混入了部分韩文,请将所有韩文完全翻译成中文简体。
+保持JSON结构,只翻译韩文部分。输出中不能包含任何 가-힣 ㄱ-ㅎ 范围的字符。
+只输出JSON。
+
+${JSON.stringify(translated)}`;
+          const fixRes = await fetch('/.netlify/functions/ai-proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 2000,
+              messages: [{ role: 'user', content: fixPrompt }]
+            })
+          });
+          const fixData = await fixRes.json();
+          let fixedRaw = (fixData.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+          translated = JSON.parse(fixedRaw);
+          console.log('✅ 재번역 완료');
+        } catch(reErr) {
+          console.error('재번역 실패:', reErr);
+        }
+      }
+
+      // ⭐ 3단계: 사전 매핑으로 잔존 한글 강제 치환
+      if (checkHangul()) {
+        console.warn('⚠️ 재번역 후에도 한글 잔존 - 사전 매핑 적용');
+        translated = postProcessChinese(translated);
+        if (!checkHangul()) {
+          console.log('✅ 사전 매핑으로 모든 한글 제거 완료');
+        }
+      }
+
+      // ⭐ 4단계: 그래도 남은 한글은 AI에게 단어 추출하여 번역 요청
+      if (checkHangul()) {
+        console.warn('⚠️ 사전 매핑 후에도 한글 잔존 - AI 한글 추출 번역');
+        showToast('🔄 잔존 한글 AI 번역 중...');
+        translated = await aiTranslateRemainingHangul(translated);
+        if (!checkHangul()) {
+          console.log('✅ AI 추출 번역으로 모든 한글 제거 완료');
+        } else {
+          const remaining = JSON.stringify(translated).match(/[가-힣]+/g);
+          console.warn('⚠️ 최종 잔존 한글:', remaining);
+        }
+      }
+    }
+
+    // ── 영어 번역 시 한글/중국어 잔존 검증 + 재번역 ──
+    if (targetLang === 'en') {
+      const NON_EN_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ\u4E00-\u9FFF]/;
+      const checkNonEn = () => NON_EN_RE.test((translated.greeting||'') + (translated.overview||'') + (translated.closing||''));
+
+      if (checkNonEn()) {
+        console.warn('⚠️ 영어 번역에 비영어 문자 잔존 - 재번역 시도');
+        showToast('🔄 잔존 비영어 문자 발견 → 재번역 중...');
+        try {
+          const fixPrompt = `The following JSON contains some non-English characters (Korean or Chinese) that need to be translated to English.
+Translate ALL non-English text to natural, professional English.
+
+⚠️ STRICT RULES:
+1. Output MUST be 100% English. NO Korean (가-힣) or Chinese (一-龯) characters allowed.
+2. Use natural, warm, patient-friendly English suitable for a dermatology clinic report.
+3. Keep JSON structure intact. Output JSON only, no markdown.
+
+JSON to fix:
+${JSON.stringify(translated)}`;
+          const fixRes = await fetch('/.netlify/functions/ai-proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 2000,
+              messages: [{ role: 'user', content: fixPrompt }]
+            })
+          });
+          const fixData = await fixRes.json();
+          let fixedRaw = (fixData.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+          translated = JSON.parse(fixedRaw);
+          console.log('✅ 영어 재번역 완료');
+        } catch(reErr) {
+          console.error('영어 재번역 실패:', reErr);
+        }
+      }
+
+      // 그래도 남으면 한 번 더 시도 (간단한 단어 매핑)
+      if (checkNonEn()) {
+        console.warn('⚠️ 재번역 후에도 비영어 문자 잔존 - 단어 추출 번역');
+        try {
+          const text = JSON.stringify(translated);
+          const matches = text.match(/[가-힣\u4E00-\u9FFF]+(?:[\s·]+[가-힣\u4E00-\u9FFF]+)*/g) || [];
+          const phrases = [...new Set(matches.filter(m => m.trim().length > 0))];
+          if (phrases.length > 0) {
+            const wordPrompt = `Translate these Korean/Chinese medical terms into natural English (one word/phrase each).
+Output JSON only: {"original_text": "english_translation", ...}
+NO other text, NO markdown blocks.
+
+Terms:
+${phrases.map(p => '- ' + p).join('\n')}`;
+            const wordRes = await fetch('/.netlify/functions/ai-proxy', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: 'claude-sonnet-4-20250514',
+                max_tokens: 1500,
+                messages: [{ role: 'user', content: wordPrompt }]
+              })
+            });
+            const wordData = await wordRes.json();
+            let wordRaw = (wordData.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+            const dict = JSON.parse(wordRaw);
+            // 텍스트에 적용
+            const apply = (str) => {
+              if (typeof str !== 'string') return str;
+              let result = str;
+              const keys = Object.keys(dict).sort((a,b) => b.length - a.length);
+              for (const k of keys) {
+                if (result.includes(k)) result = result.split(k).join(dict[k]);
+              }
+              return result;
+            };
+            translated.greeting = apply(translated.greeting);
+            translated.overview = apply(translated.overview);
+            translated.closing  = apply(translated.closing);
+            console.log('✅ 단어 추출 영어 번역 완료');
+          }
+        } catch(wErr) {
+          console.error('단어 추출 영어 번역 실패:', wErr);
+        }
+      }
+    }
+
+    // 편집창에 반영
+    const g = document.getElementById(`edit-greeting-${targetLang}`);
+    const o = document.getElementById(`edit-overview-${targetLang}`);
+    const cl = document.getElementById(`edit-closing-${targetLang}`);
+    if (g) g.value = translated.greeting || '';
+    if (o) o.value = translated.overview  || '';
+    if (cl) cl.value = translated.closing  || '';
+
+    // generatedReport에 자동 생성/반영 (reportEn이 없어도 만들어줌)
+    if (generatedReport) {
+      if (targetLang === 'cn') {
+        if (!generatedReport.reportCn) generatedReport.reportCn = {};
+        generatedReport.reportCn.greeting = translated.greeting || '';
+        generatedReport.reportCn.overview = translated.overview  || '';
+        generatedReport.reportCn.closing  = translated.closing   || '';
+      } else if (targetLang === 'en') {
+        if (!generatedReport.reportEn) generatedReport.reportEn = { ...(generatedReport.reportKo || {}) };
+        generatedReport.reportEn.greeting = translated.greeting || '';
+        generatedReport.reportEn.overview = translated.overview  || '';
+        generatedReport.reportEn.closing  = translated.closing   || '';
+      }
+    }
+    syncEditToReport();
+    switchEditTab(targetLang);
+    // ── 미리보기도 해당 언어로 자동 전환 ──
+    if (typeof setPreviewLang === 'function') {
+      setPreviewLang(targetLang);
+    }
+    showToast(`✅ ${langLabel} 번역 완료`);
+
+  } catch(e) {
+    console.error('번역 오류:', e);
+    showToast('❌ 번역 실패: ' + (e.message || '알 수 없는 오류'));
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = targetLang === 'cn' ? '🔄 中文' : '🔄 EN';
+    }
+  }
+}
+
+function switchEditTab(lang) {
+  ['ko','cn','en'].forEach(l => {
+    const body = document.getElementById('edit-body-'+l);
+    const tab  = document.getElementById('edit-tab-'+l);
+    if(body) body.style.display = lang===l ? 'block' : 'none';
+    if(tab)  tab.className = 'edit-tab-btn' + (lang===l?' active':'');
+  });
+}
+
+function syncEditToReport() {
+  // 편집창 내용을 generatedReport에 실시간 반영
+  if (!generatedReport) return;
+
+  // ⭐ 날짜/담당의 폼 값 동기화
+  const dateEl = document.getElementById('f-date');
+  const doctorEl = document.getElementById('f-doctor');
+  if (dateEl && dateEl.value) generatedReport.date = dateEl.value;
+  if (doctorEl && doctorEl.value) generatedReport.doctor = doctorEl.value.split('|')[0];
+
+  const ko = generatedReport.reportKo;
+  const cn = generatedReport.reportCn;
+  if (ko) {
+    const eg = document.getElementById('edit-greeting-ko');
+    const eo = document.getElementById('edit-overview-ko');
+    const ec = document.getElementById('edit-closing-ko');
+    if (eg) ko.greeting = eg.value;
+    if (eo) ko.overview = eo.value;
+    if (ec) ko.closing  = ec.value;
+  }
+  if (cn) {
+    const eg = document.getElementById('edit-greeting-cn');
+    const eo = document.getElementById('edit-overview-cn');
+    const ec = document.getElementById('edit-closing-cn');
+    if (eg) cn.greeting = eg.value;
+    if (eo) cn.overview = eo.value;
+    if (ec) cn.closing  = ec.value;
+  }
+  // ── 영어 편집창 동기화 (reportEn 자동 생성) ──
+  const eEg = document.getElementById('edit-greeting-en');
+  const eEo = document.getElementById('edit-overview-en');
+  const eEc = document.getElementById('edit-closing-en');
+  if (eEg || eEo || eEc) {
+    if (!generatedReport.reportEn) {
+      generatedReport.reportEn = { ...(generatedReport.reportKo || {}) };
+    }
+    if (eEg) generatedReport.reportEn.greeting = eEg.value;
+    if (eEo) generatedReport.reportEn.overview = eEo.value;
+    if (eEc) generatedReport.reportEn.closing  = eEc.value;
+  }
+  // 미리보기 실시간 갱신
+  renderPreview(generatedReport);
+}
+
+function buildCatTabs() {
+  const tabs = document.getElementById('cat-tabs');
+  tabs.innerHTML = Object.entries(TREATMENT_DB).map(([key, cat]) => {
+    const cnLabel = cat.labelCn ? `<span style="font-size:8px;opacity:0.6;margin-left:2px;">${cat.labelCn}</span>` : '';
+    return `<button class="cat-tab ${key===currentCat?'active':''}"
+      onclick="selectCat('${key}')">${cat.icon} ${cat.label}${cnLabel}</button>`;
+  }).join('');
+}
+
+function selectCat(key) {
+  currentCat = key;
+  buildCatTabs();
+  renderTreatmentList(key);
+}
+
+function renderTreatmentList(catKey) {
+  const cat = TREATMENT_DB[catKey];
+  const list = document.getElementById('treatment-list');
+
+  list.innerHTML = '<div class="treat-group">' +
+    cat.items.map(item => {
+      const sel = !!selectedTreatments[item.id];
+      const opts = selectedTreatments[item.id]?.opts || {};
+
+      // 옵션 패널 HTML
+      let optsHtml = '';
+      (item.opts||[]).forEach(opt => {
+        if (opt.type === 'multi-check') {
+          const saved = opts[opt.key] || '';
+          let chips = opt.options.map(o => {
+            const on = saved.includes(o.val);
+            return '<span class="treat-chip' + (on?' on':'') + '"' +
+              ' onclick="event.stopPropagation();toggleTreatChip(\''+item.id+'\',\''+opt.key+'\',this,\''+o.val+'\')">' +
+              o.val + (o.cn?'<span style="font-size:9px;opacity:0.65;margin-left:3px;">'+o.cn+'</span>':'') + '</span>';
+          }).join('');
+          optsHtml += '<div class="treat-opt-row" style="flex-direction:column;align-items:flex-start;">' +
+            '<div class="treat-opt-label">' + opt.label + '</div>' +
+            '<div class="treat-multicheck">' + chips + '</div>' +
+            '</div>';
+        } else if (opt.type === 'select') {
+          let selOpts = opt.options.map(o =>
+            '<option value="' + o + '"' + (opts[opt.key]===o?' selected':'') + '>' + o + '</option>'
+          ).join('');
+          optsHtml += '<div class="treat-opt-row">' +
+            '<span class="treat-opt-label">' + opt.label + '</span>' +
+            '<select class="treat-opt-select"' +
+            ' onchange="event.stopPropagation();updateTreatOpt(\''+item.id+'\',\''+opt.key+'\',this.value)"' +
+            ' onclick="event.stopPropagation()">' + selOpts + '</select>' +
+            '</div>';
+        } else {
+          optsHtml += '<div class="treat-opt-row">' +
+            '<span class="treat-opt-label">' + opt.label + '</span>' +
+            '<input type="number" class="treat-opt-input"' +
+            ' placeholder="' + (opt.placeholder||'') + '"' +
+            ' value="' + (opts[opt.key]||'') + '"' +
+            ' onclick="event.stopPropagation()"' +
+            ' oninput="event.stopPropagation();updateTreatOpt(\''+item.id+'\',\''+opt.key+'\',this.value)">' +
+            (opt.unit ? '<span class="treat-opt-unit">' + opt.unit + '</span>' : '') +
+            '</div>';
+        }
+      });
+
+      // 추천 시술 여부 체크
+      const isRec = !!recommendedItems.find(r => r.item.id === item.id);
+
+      return '<div class="treat-item' + (sel?' selected':'') + (isRec?' recommended':'') + '" id="ti-' + item.id + '">' +
+        '<div class="treat-row">' +
+          '<div class="treat-info" onclick="toggleTreatment(\''+catKey+'\',\''+item.id+'\')" style="cursor:pointer;">' +
+            '<div class="treat-name">' + item.name + '</div>' +
+            '<div class="treat-cn">' + (item.cn||item.name||'').split('(')[0].trim() + '</div>' +
+          '</div>' +
+          '<div class="treat-actions">' +
+            '<button class="treat-act-btn' + (sel?' on':'') + '" title="오늘 시술" onclick="event.stopPropagation();toggleTreatment(\''+catKey+'\',\''+item.id+'\')">📌</button>' +
+            '<button class="treat-act-btn rec' + (isRec?' on':'') + '" title="추천 시술로 추가" onclick="event.stopPropagation();toggleRecommend(\''+catKey+'\',\''+item.id+'\')">✦</button>' +
+          '</div>' +
+        '</div>' +
+        (sel && optsHtml ? '<div class="treat-opts-panel">' + optsHtml + '</div>' : '') +
+        '</div>';
+    }).join('') +
+  '</div>';
+}
+
+// 사이드바에서 추천 시술 토글
+function toggleRecommend(catKey, itemId) {
+  const item = TREATMENT_DB[catKey].items.find(i => i.id === itemId);
+  if (!item) return;
+  const idx = recommendedItems.findIndex(r => r.item.id === itemId);
+  if (idx >= 0) {
+    recommendedItems.splice(idx, 1);
+  } else {
+    recommendedItems.push({ item, catKey, reason: '' });
+  }
+  renderRecList();
+  renderTreatmentList(currentCat);
+  onFormChange();
+}
+
+function toggleTreatment(catKey, itemId) {
+  const item = TREATMENT_DB[catKey].items.find(i => i.id === itemId);
+  if (selectedTreatments[itemId]) {
+    delete selectedTreatments[itemId];
+  } else {
+    selectedTreatments[itemId] = { item, catKey, opts: {} };
+  }
+  // 인라인 방식: 리스트 리렌더링 (옵션창 자동 표시)
+  renderTreatmentList(currentCat);
+  // 메인 폼 요약 배지 업데이트
+  renderSelectedSummary();
+  renderSelectedSummary();
+  onFormChange();
+}
+
+// 브랜드 설명 가져오기
+function getProductDesc(item, opts, lang) {
+  if (!item || !opts) return '';
+  const isKo = lang === 'ko';
+  const brand = opts['brand'];
+  if (!brand) return '';
+
+  const catId = item.id;
+  // 필러 계열
+  if (catId.startsWith('filler-') || catId === 'filler') {
+    const desc = FILLER_DESC[brand];
+    return desc ? (isKo ? desc.ko : desc.cn) : '';
+  }
+  // 보톡스 계열
+  if (catId.startsWith('btx-') || catId === 'btx') {
+    const desc = BOTOX_DESC[brand];
+    return desc ? (isKo ? desc.ko : desc.cn) : '';
+  }
+  return '';
+}
+
+function renderSelectedSummary() {
+  const container = document.getElementById('selected-treatments');
+  const entries = Object.entries(selectedTreatments);
+  if (!entries.length) {
+    container.innerHTML = '<div class="empty-selected">← 왼쪽에서 시술을 선택해주세요</div>';
+    return;
+  }
+  container.innerHTML = entries.map(([id, {item}]) => `
+    <div class="selected-treat-card">
+      <div class="stc-top">
+        <div style="display:flex;align-items:center;">
+          <div class="stc-name">${item.name}</div>
+          <div class="stc-cn">${item.cn}</div>
+        </div>
+        <button class="stc-remove" onclick="removeTreatment('${id}')">
+          <svg viewBox="0 0 10 10" fill="none"><line x1="1" y1="1" x2="9" y2="9"/><line x1="9" y1="1" x2="1" y2="9"/></svg>
+        </button>
+      </div>
+      <div class="stc-options">
+        ${(item.opts||[]).map(opt => `
+          <div class="stc-opt" ${opt.type==='multi-check'?'style="flex-direction:column;align-items:flex-start;gap:6px;"':''}>
+            <label>${opt.label}</label>
+            ${opt.type==='select'
+              ? `<select onchange="updateOpt('${id}','${opt.key}',this.value)">
+                  ${opt.options.map(o=>`<option value="${o}" ${selectedTreatments[id]?.opts?.[opt.key]===o?'selected':''}>${o}</option>`).join('')}
+                </select>`
+              : opt.type==='multi-check'
+              ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;">
+                  ${opt.options.map(o=>{
+                    const saved = selectedTreatments[id]?.opts?.[opt.key]||'';
+                    const isOn = saved.includes(o.val);
+                    return `<span class="ecm-area-chip${isOn?' on':''}"
+                      onclick="toggleEcmArea('${id}','${opt.key}',this,'${o.val}')"
+                      style="padding:4px 10px;border-radius:20px;font-size:11px;cursor:pointer;
+                        border:1.5px solid ${isOn?'var(--pink)':'rgba(255,255,255,0.2)'};
+                        background:${isOn?'rgba(232,83,122,0.2)':'transparent'};
+                        color:${isOn?'var(--pink-l)':'rgba(255,255,255,0.55)'};
+                        transition:all .15s;">
+                      ${o.val}
+                    </span>`;
+                  }).join('')}
+                </div>`
+              : `<input type="text" placeholder="${opt.placeholder}"
+                  value="${selectedTreatments[id]?.opts?.[opt.key]||''}"
+                  oninput="updateOpt('${id}','${opt.key}',this.value)"
+                  style="padding-right:${opt.unit?'4px':'8px'}">
+                 ${opt.unit?`<span style="font-size:10px;color:rgba(255,255,255,0.3);margin-left:2px;">${opt.unit}</span>`:''}`
+            }
+          </div>`).join('')}
+        ${(item.opts||[]).length===0?'<span style="font-size:11px;color:rgba(255,255,255,0.2);">세부 옵션 없음</span>':''}
+      </div>
+      ${(()=>{
+        const desc = getProductDesc(item, selectedTreatments[id]?.opts||{}, 'ko');
+        return desc ? '<div class="stc-product-desc">'+desc+'</div>' : '';
+      })()}
+    </div>
+  `).join('');
+}
+
+function removeTreatment(id) {
+  delete selectedTreatments[id];
+  renderTreatmentList(currentCat);
+  renderSelectedSummary();
+  onFormChange();
+}
+
+function toggleEcmArea(id, key, el, val) {
+  if (!selectedTreatments[id]) return;
+  const current = selectedTreatments[id].opts[key] || '';
+  let areas = current ? current.split('·') : [];
+  const idx = areas.indexOf(val);
+  if (idx >= 0) {
+    areas.splice(idx, 1);
+    el.style.background = 'transparent';
+    el.style.borderColor = 'rgba(255,255,255,0.2)';
+    el.style.color = 'rgba(255,255,255,0.55)';
+    el.classList.remove('on');
+  } else {
+    areas.push(val);
+    el.style.background = 'rgba(232,83,122,0.2)';
+    el.style.borderColor = 'var(--pink)';
+    el.style.color = 'var(--pink-l)';
+    el.classList.add('on');
+  }
+  selectedTreatments[id].opts[key] = areas.join('·');
+  onFormChange();
+}
+
+// 인라인 옵션 업데이트 (사이드바에서 직접)
+function updateTreatOpt(itemId, key, value) {
+  if (selectedTreatments[itemId]) {
+    selectedTreatments[itemId].opts[key] = value;
+    onFormChange();
+  }
+}
+
+// ECM 멀티체크 인라인 토글
+function toggleTreatChip(itemId, key, el, val) {
+  if (!selectedTreatments[itemId]) return;
+  const current = selectedTreatments[itemId].opts[key] || '';
+  let areas = current ? current.split('·') : [];
+  const idx = areas.indexOf(val);
+  if (idx >= 0) { areas.splice(idx,1); el.classList.remove('on'); }
+  else { areas.push(val); el.classList.add('on'); }
+  selectedTreatments[itemId].opts[key] = areas.join('·');
+  onFormChange();
+}
+
+// 선택된 시술 요약 배지 렌더링
+function renderSelectedSummary() {
+  const el = document.getElementById('selected-treatments');
+  if (!el) return;
+  const entries = Object.values(selectedTreatments);
+  if (!entries.length) {
+    el.innerHTML = '<div class="empty-selected">← 왼쪽에서 시술을 선택해주세요</div>';
+    return;
+  }
+  el.innerHTML = '<div class="selected-summary">' +
+    entries.map(({item}) =>
+      '<div class="selected-badge">' +
+        item.name.split(' ')[0] +
+        '<button class="selected-badge-remove" onclick="removeTreat(\''+item.id+'\')">&times;</button>' +
+      '</div>'
+    ).join('') +
+  '</div>';
+}
+
+function removeTreat(itemId) {
+  delete selectedTreatments[itemId];
+  renderTreatmentList(currentCat);
+  renderSelectedSummary();
+  onFormChange();
+}
+
+function updateOpt(id, key, value) {
+  if (selectedTreatments[id]) {
+    selectedTreatments[id].opts[key] = value;
+  }
+}
+
+function toggleChip(el) {
+  el.classList.toggle('on');
+}
+
+function onFormChange() {
+  const hasPatient = document.getElementById('f-name').value.trim();
+  const hasItems = Object.keys(selectedTreatments).length > 0;
+  document.getElementById('generate-btn').disabled = !(hasPatient && hasItems);
+
+  // 스텝 인디케이터
+  document.getElementById('step-1').className = 'step ' + (hasPatient ? 'done' : 'active');
+  document.getElementById('step-2').className = 'step ' + (hasItems ? 'done' : hasPatient ? 'active' : '');
+  document.getElementById('step-3').className = 'step ' + (hasPatient && hasItems ? 'active' : '');
+}
+
+// ══════════════════════════════════════════
+// 리포트 생성 (Claude API)
+// ══════════════════════════════════════════
+async function generateReport() {
+  const btn = document.getElementById('generate-btn');
+
+  // ── 유효성 검사 ──
+  const name = document.getElementById('f-name').value.trim();
+  const chart = document.getElementById('f-chart').value.trim();
+  const date = document.getElementById('f-date').value;
+
+  if (!name) {
+    showToast('❌ 환자 이름을 입력해 주세요');
+    document.getElementById('f-name').focus();
+    return;
+  }
+  if (!chart) {
+    showToast('❌ 차트번호를 입력해 주세요');
+    document.getElementById('f-chart').focus();
+    return;
+  }
+  if (!date) {
+    showToast('❌ 시술 일자를 입력해 주세요');
+    document.getElementById('f-date').focus();
+    return;
+  }
+  if (Object.keys(selectedTreatments).length === 0) {
+    showToast('❌ 좌측에서 시술을 1개 이상 선택해 주세요');
+    return;
+  }
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  // ⭐ 기존 리포트가 있으면 선택지 제공
+  if (savedReportId && generatedReport && generatedReport.reportKo) {
+    const choice = confirm(
+      '기존 리포트가 있습니다.\n\n' +
+      '[확인] = AI로 새로 생성 (기존 리포트 덮어쓰기)\n' +
+      '[취소] = 기존 리포트 직접 편집하기'
+    );
+    if (!choice) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      // 직접 편집 모달 열기
+      if (typeof openEditModal === 'function') openEditModal();
+      return;
+    }
+  }
+
+  const doctorRaw = document.getElementById('f-doctor').value;
+  const [doctorKo, doctorCn] = doctorRaw.includes('|') ? doctorRaw.split('|') : [doctorRaw, doctorRaw];
+  const doctor = doctorKo;
+  const nation = document.getElementById('f-nation').value;
+  const skin     = [...document.querySelectorAll('.skin-group .chip-toggle.on')]
+    .map(c => c.textContent.replace(/[\u{1F000}-\u{1FFFF}]|[\u2600-\u27FF]|⭕|〰️|〽️|⬛|⚖️|🔲|⬜|🟫|☀️|🔆|⚡|🔀|🛡️|💪|🌡️|🔥|🏜️|🫠|🪶|🧱|✨|🌑|⚠️|💉|🚫|🤰|💊|🩹|🔄/gu, '').trim())
+    .join('·');
+  const memo     = document.getElementById('f-memo').value.trim();
+  const note     = document.getElementById('f-note').value.trim();
+  const concerns = [...document.querySelectorAll('.concern-group .chip-toggle.on')]
+    .map(c => c.textContent.replace(/[\u{1F000}-\u{1FFFF}]|[\u2600-\u27FF]|⭕|〰️|〽️|⬛|⚖️|🔲/gu, '').trim())
+    .join('·');
+
+  const entries = Object.entries(selectedTreatments);
+
+  // ── 시술 날짜 → 각 시술별 권장 재방문일 계산 ──
+  function addInterval(baseDateStr, intervalStr) {
+    const base = new Date(baseDateStr);
+    if (!base || isNaN(base)) return null;
+
+    const str = intervalStr.toLowerCase();
+    let months = 0;
+
+    if (str.includes('4~6주') || str.includes('4-6주')) months = 1.5;
+    else if (str.includes('1개월') || str.includes('1~2개월') || str.includes('1-2개월')) months = 1.5;
+    else if (str.includes('2개월') || str.includes('2~3개월')) months = 2;
+    else if (str.includes('3~4개월') || str.includes('3-4개월')) months = 3.5;
+    else if (str.includes('4~5개월') || str.includes('4-5개월')) months = 4.5;
+    else if (str.includes('5~6개월') || str.includes('5-6개월')) months = 5.5;
+    else if (str.includes('8~10개월') || str.includes('8-10개월')) months = 9;
+    else if (str.includes('1~1.5년') || str.includes('1년')) months = 14;
+    else if (str.includes('1~2년') || str.includes('1-2년')) months = 18;
+    else if (str.includes('1.5년')) months = 18;
+    else if (str.includes('2년')) months = 24;
+    else if (str.includes('필요')) return null;
+
+    const result = new Date(base);
+    result.setMonth(result.getMonth() + Math.round(months));
+    return result;
+  }
+
+  function formatDate(d) {
+    if (!d) return null;
+    return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+  }
+
+  function formatDateCn(d) {
+    if (!d) return null;
+    return `${d.getFullYear()}年 ${d.getMonth()+1}月 ${d.getDate()}日`;
+  }
+
+  // 시술별 정보 + 재방문일 계산
+  console.log('📋 [1/5] 시술 정보 구성 중...', entries.length + '건');
+  const treatItems = entries.map(([id, {item, opts}]) => {
+    if (!item) { console.warn('⚠️ 시술 아이템 누락:', id); return null; }
+    // unit이 있으면 "400샷", select형이면 값 그대로, 조합은 " · "로
+    const parts = (item.opts||[]).map(optDef => {
+      const val = (opts||{})[optDef.key];
+      if (!val) return null;
+      return optDef.unit ? `${val}${optDef.unit}` : val;
+    }).filter(Boolean);
+    const optStr = parts.join(' · ');
+    const nextDate = addInterval(date, item.interval || '');
+    return {
+      id, item, opts: opts || {}, optStr,
+      productDescKo: getProductDesc(item, opts || {}, 'ko'),
+      productDescCn: getProductDesc(item, opts || {}, 'cn'),
+      nextDate,
+      nextDateKo: formatDate(nextDate),
+      nextDateCn: formatDateCn(nextDate),
+    };
+  }).filter(Boolean); // null 제거
+
+  // 시술 목록 요약 (프롬프트용)
+  const treatSummary = treatItems.map(t =>
+    `- ${t.item.name}${t.optStr ? ` (${t.optStr})` : ''}${t.nextDateKo ? ` → 권장 재방문: ${t.nextDateKo}` : ''}`
+  ).join('\n');
+
+  // ── AI 프롬프트 (한국어 소견 + 중문 전체 리포트 동시 생성) ──
+  const recSummary = getRecommendSummary();
+
+  const visitDateFormatted = date
+    ? `${new Date(date).getFullYear()}년 ${new Date(date).getMonth()+1}월 ${new Date(date).getDate()}일`
+    : date;
+
+  const prompt = `당신은 오아로피부과의원 청량리점의 피부과 전문의 진료 리포트 작성 전문가입니다.
+아래 정보를 바탕으로 고객에게 전달할 정성스럽고 전문적인 시술 리포트를 작성해 주세요.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[기본 정보]
+고객명: ${name}
+담당의: ${doctor} 원장
+내원일: ${visitDateFormatted}
+피부타입: ${skin || '미기재'}
+주요 고민: ${concerns || '미기재'}
+특이사항: ${note || '없음'}
+${memo ? `\n⭐ 추가 메모 (반드시 리포트에 반영): ${memo}` : ''}
+
+[시술 내용 및 권장 재방문일]
+${treatSummary}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[작성 지침]
+${memo ? `- 추가 메모 내용("${memo}")을 리포트의 overview 또는 해당 시술 detail에 자연스럽게 녹여서 반영해 주세요.` : ''}
+- 고객의 이름을 부르고, 오아로피부과는 피부과 전문의가 직접 시술하는 병원임을 강조해 주세요.
+- 피부타입과 고민을 바탕으로 시술 간 시너지를 설명해 주세요.
+아래 구조로 한국어 리포트를 작성해 주세요.
+JSON 형식으로만 출력하고 다른 텍스트는 절대 포함하지 마세요.
+
+{
+  "greeting": "내원 감사 인사 + 피부과 전문의 병원임을 자연스럽게 강조 (3~4문장). 고객의 이름을 부르고, 오아로피부과는 피부과 전문의가 직접 시술하는 병원으로 세심하고 전문적인 케어를 약속한다는 내용 포함.",
+  "overview": "전체 시술에 대한 종합 소견 (3~4문장). 고객의 피부 특성과 고민을 바탕으로 시술 간 시너지 효과, 맞춤 설계 이유를 전문적으로 설명.${memo ? ' 추가 메모 내용을 자연스럽게 포함.' : ''}",
+  "treatments": [
+    {
+      "name": "시술명 (한국어)",
+      "detail": "해당 시술에 대한 개별 소견 (2~3문장). 왜 이 시술을 선택했는지, 어떤 효과를 기대할 수 있는지 설명.",
+      "cautions": ["주의사항1", "주의사항2", "주의사항3"],
+      "nextVisit": "권장 재방문일 (예: 2026년 8월 20일경)",
+      "nextReason": "재방문이 필요한 이유 한 문장"
+    }
+  ],
+  "recommendations": [
+    {
+      "name": "추천 시술명",
+      "reason": "이 시술을 추천하는 이유 2~3문장. 고객의 피부 특성·고민과 연결해서 왜 이 시술이 도움이 될지 설명. 관심 가져보시기를 권장한다는 부드러운 어조.",
+      "interval": "권장 시술 주기"
+    }
+  ],
+  "closing": "마무리 인사 (2~3문장). 언제든 궁금한 점은 문의 바란다는 내용, 담당 코디네이터가 직접 연락드린다는 내용 포함. 담당의 이름은 넣지 말 것. 따뜻하고 전문적인 마무리."
+}
+
+[향후 추천 시술 목록]
+${recSummary || '(없음 — recommendations 배열을 빈 배열 []로 출력)'}
+위 추천 시술 목록을 바탕으로 recommendations 배열을 작성해 주세요.`;
+
+  const promptCn = `请将以下韩国语皮肤科诊疗报告完整翻译成中文简体。
+
+⚠️ 极其重要的翻译规则:
+1. 必须将所有韩文（한글）100%翻译成中文简体，绝对不能保留任何韩文字符
+2. 即使是病情描述、症状名称、皮肤问题等,也必须全部翻译成中文医学术语
+3. 检查输出: 翻译后的文本中不能包含任何 ㄱ-ㅎ 가-힣 范围内的韩文字符
+4. 韩医学术语请按以下对照翻译:
+   - 탄력저하 → 弹力下降
+   - 팔자주름 → 法令纹
+   - 눈가 잔주름 → 眼角细纹
+   - 입가 주름 → 嘴角纹
+   - 거친 피부결 → 粗糙肤质
+   - 칙칙한 피부톤 → 暗沉肤色
+   - 잡티 → 杂斑
+   - 주근깨 → 雀斑
+   - 확산성 홍조 → 弥漫性红晕
+   - 복합성 → 混合性
+   - 얇은 피부 → 薄皮肤
+   - 장벽 약화 → 屏障弱化
+   - 어두운 편 (고피그먼트) → 偏暗（高色素）
+   - 콜라겐 → 胶原蛋白
+   - 모공 → 毛孔
+   - 흉터 → 疤痕
+   - 색소 → 色素
+   - 처짐 → 下垂
+   - 리프팅 → 提升
+5. 保持JSON格式不变，只翻译值（value）部分，键（key）保持英文不变
+6. ${memo ? `请确保在翻译中自然体现以下备注内容: "${memo}"` : ''}
+7. 只输出JSON，不要包含任何其他文字、解释或代码块标记
+
+${'{'}KOREAN_REPORT{'}'}`;
+
+  try {
+    // 1차: 한국어 리포트 생성
+    console.log('📋 [2/5] 한국어 리포트 AI 생성 중...');
+    const res = await fetch('/.netlify/functions/ai-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 3000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    console.log('📋 [2/5] API 응답:', res.status, res.statusText);
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      console.error('API 응답 에러:', res.status, errBody.slice(0, 200));
+      throw new Error(`API 호출 실패 (${res.status}): ${errBody.slice(0, 100)}`);
+    }
+    const data = await res.json();
+    if (data.error) {
+      console.error('API 에러:', data.error);
+      throw new Error('API 에러: ' + (data.error.message || JSON.stringify(data.error)));
+    }
+    let rawKo = data.content?.[0]?.text || '';
+    console.log('📋 [2/5] 한국어 리포트 수신 완료 (' + rawKo.length + '자)');
+
+    // JSON 파싱
+    rawKo = rawKo.replace(/```json|```/g, '').trim();
+    let reportKo;
+    try {
+      reportKo = JSON.parse(rawKo);
+    } catch(e) {
+      // JSON 파싱 실패 시 폴백
+      reportKo = buildFallbackReport(name, doctor, date, concerns, skin, treatItems, 'ko');
+    }
+
+    // treatments 배열에 재방문일 보강
+    if (reportKo.treatments) {
+      reportKo.treatments = reportKo.treatments.map((t, i) => {
+        const ti = treatItems[i];
+        if (ti && !t.nextVisit && ti.nextDateKo) {
+          t.nextVisit = ti.nextDateKo + '경';
+        }
+        if (ti && !t.cautions?.length) {
+          t.cautions = ti.item.cautionsKo;
+        }
+        return t;
+      });
+    }
+
+    // 2차: 중문 번역
+    const cnPrompt = promptCn.replace("${'{'}KOREAN_REPORT{'}'}", JSON.stringify(reportKo, null, 2));
+    // 영어 번역 프롬프트 (강화)
+    const enPrompt = `You are a professional medical translator. Translate the following Korean dermatology treatment report into natural, warm, professional ENGLISH suitable for an international patient.
+
+⚠️ STRICT RULES:
+1. Output MUST be 100% English. ABSOLUTELY NO Korean (가-힣, ㄱ-ㅎ) or Chinese (一-龯) characters.
+2. Translate Korean medical terms accurately:
+   - 탄력저하 → loss of elasticity, 팔자주름 → nasolabial folds, 눈가 잔주름 → fine lines around eyes
+   - 입가 주름 → lip wrinkles, 이마 주름 → forehead lines, 미간 주름 → glabellar lines
+   - 거친 피부결 → rough skin texture, 칙칙한 피부톤 → dull skin tone
+   - 잡티 → blemishes, 주근깨 → freckles, 확산성 홍조 → diffuse redness
+   - 복합성 → combination type, 얇은 피부 → thin skin, 장벽 약화 → weakened skin barrier
+   - 어두운 편 (고피그먼트) → tendency toward darker pigmentation
+   - 콜라겐 → collagen, 모공 → pores, 흉터 → scars, 처짐 → sagging, 리프팅 → lifting
+   - 속건조 → inner dryness, 수분부족 → moisture deficiency
+   - 반응성 → reactive sensitivity, 홍조 잘 생김 → tendency to flush
+3. Use a warm, reassuring tone. Keep JSON structure. Output JSON only, no markdown.
+
+\${KOREAN_REPORT}`;
+
+    const cnRes = await fetch('/.netlify/functions/ai-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 3000,
+        messages: [{ role: 'user', content: cnPrompt }]
+      })
+    });
+    const cnData = await cnRes.json();
+    let rawCn = cnData.content?.[0]?.text || '';
+    rawCn = rawCn.replace(/```json|```/g, '').trim();
+
+    let reportCn;
+    try {
+      reportCn = JSON.parse(rawCn);
+    } catch(e) {
+      reportCn = buildFallbackReport(name, doctor, date, concerns, skin, treatItems, 'cn');
+    }
+
+    // ── 한글 잔존 검증 + 자동 재번역 ──
+    const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+    const hasHangul = (obj) => {
+      if (!obj) return false;
+      const text = JSON.stringify(obj);
+      return HANGUL_RE.test(text);
+    };
+
+    if (hasHangul(reportCn)) {
+      console.warn('⚠️ 중국어 번역에 한글 잔존 - 재번역 시도');
+      try {
+        const fixPrompt = `下面的JSON中混入了部分韩文，请将所有韩文字符完全翻译成中文简体。
+保持JSON结构不变，只翻译韩文部分。
+检查规则: 输出中不能包含任何 가-힣 ㄱ-ㅎ 范围的字符。
+只输出JSON，不要包含其他任何文字。
+
+${JSON.stringify(reportCn, null, 2)}`;
+
+        const fixRes = await fetch('/.netlify/functions/ai-proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 3000,
+            messages: [{ role: 'user', content: fixPrompt }]
+          })
+        });
+        const fixData = await fixRes.json();
+        let fixedRaw = fixData.content?.[0]?.text || '';
+        fixedRaw = fixedRaw.replace(/```json|```/g, '').trim();
+        const fixedReport = JSON.parse(fixedRaw);
+        reportCn = fixedReport;
+        console.log('✅ 재번역 완료');
+      } catch(reErr) {
+        console.error('재번역 실패:', reErr);
+      }
+    }
+
+    // ⭐ 3단계: 사전 매핑으로 잔존 한글 강제 치환
+    if (hasHangul(reportCn)) {
+      console.warn('⚠️ 재번역 후에도 한글 잔존 - 사전 매핑 적용');
+      reportCn = postProcessChinese(reportCn);
+      if (!hasHangul(reportCn)) {
+        console.log('✅ 사전 매핑으로 모든 한글 제거 완료');
+      }
+    }
+
+    // ⭐ 4단계: 그래도 남은 한글은 AI에게 단어 추출하여 번역 요청
+    if (hasHangul(reportCn)) {
+      console.warn('⚠️ 사전 매핑 후에도 한글 잔존 - AI 한글 추출 번역');
+      reportCn = await aiTranslateRemainingHangul(reportCn);
+      if (!hasHangul(reportCn)) {
+        console.log('✅ AI 추출 번역으로 모든 한글 제거 완료');
+      } else {
+        const remaining = JSON.stringify(reportCn).match(/[가-힣]+/g);
+        console.warn('⚠️ 최종 잔존 한글:', remaining?.slice(0,10));
+      }
+    }
+
+    // treatments 중문도 재방문일 보강
+    if (reportCn.treatments) {
+      reportCn.treatments = reportCn.treatments.map((t, i) => {
+        const ti = treatItems[i];
+        if (ti && !t.nextVisit && ti.nextDateCn) {
+          t.nextVisit = ti.nextDateCn + '前后';
+        }
+        if (ti && !t.cautions?.length) {
+          t.cautions = ti.item.cautionsCn || [];
+        }
+        return t;
+      });
+    }
+
+    // ── 영어 리포트 생성 ──
+    const enRes = await fetch('/.netlify/functions/ai-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 3000,
+        messages: [{ role: 'user', content: enPrompt.replace('${KOREAN_REPORT}', JSON.stringify(reportKo, null, 2)) }]
+      })
+    });
+    const enData = await enRes.json();
+    let rawEn = enData.content?.[0]?.text || '';
+    rawEn = rawEn.replace(/```json|```/g, '').trim();
+    let reportEn;
+    try { reportEn = JSON.parse(rawEn); }
+    catch { reportEn = { ...reportKo }; }
+
+    // ── 영어 리포트에 한글/중국어 잔존 검증 + 재번역 ──
+    const NON_EN_RE_GEN = /[가-힣ㄱ-ㅎㅏ-ㅣ\u4E00-\u9FFF]/;
+    if (NON_EN_RE_GEN.test(JSON.stringify(reportEn))) {
+      console.warn('⚠️ 영어 리포트에 비영어 문자 잔존 - 재번역 시도');
+      try {
+        const fixEnPrompt = `The following JSON contains some non-English characters (Korean or Chinese) that must be translated to natural English.
+
+⚠️ STRICT: Output MUST be 100% English. NO Korean (가-힣) or Chinese (一-龯) characters.
+Use natural, warm, professional English for a dermatology clinic.
+Keep JSON structure. Output JSON only, no markdown.
+
+${JSON.stringify(reportEn)}`;
+        const fixEnRes = await fetch('/.netlify/functions/ai-proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 3000,
+            messages: [{ role: 'user', content: fixEnPrompt }]
+          })
+        });
+        const fixEnData = await fixEnRes.json();
+        let fixEnRaw = (fixEnData.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+        const fixed = JSON.parse(fixEnRaw);
+        reportEn = fixed;
+        console.log('✅ 영어 리포트 재번역 완료');
+      } catch(reErr) {
+        console.error('영어 재번역 실패:', reErr);
+      }
+    }
+
+    generatedReport = { reportKo, reportCn, reportEn, treatItems, name, chart, doctor, doctorCn, date, nation };
+    renderPreview(generatedReport);
+    showDirectEditPanel(reportKo, reportCn, reportEn);
+
+  } catch(e) {
+    console.error('리포트 생성 오류:', e);
+    console.error('오류 스택:', e.stack || '(없음)');
+
+    // 기존 리포트가 이미 로드되어 있으면 → 그대로 유지하고 직접 편집 안내
+    if (savedReportId && generatedReport && generatedReport.reportKo) {
+      showToast('⚠️ AI 재생성 실패 — 기존 리포트를 직접 편집해 주세요');
+      console.warn('💡 기존 리포트가 유지됩니다. [✏️ 직접 편집] 버튼으로 수정 가능합니다.');
+
+      // 편집 모달 자동 열기
+      setTimeout(() => {
+        if (typeof openEditModal === 'function') openEditModal();
+      }, 500);
+    } else {
+      // 신규 생성인데 실패 → 에러 상세 표시 + 폴백 리포트
+      const errDetail = e.message || e.code || e.toString();
+      showToast('❌ AI 생성 실패: ' + errDetail.slice(0, 80));
+      console.error('💡 에러 상세:', errDetail);
+
+      try {
+        const reportKo = buildFallbackReport(name, doctor, date, concerns, skin, treatItems || [], 'ko');
+        const reportCn = buildFallbackReport(name, doctor, date, concerns, skin, treatItems || [], 'cn');
+        const reportEn = { ...reportKo };
+        generatedReport = { reportKo, reportCn, reportEn, treatItems: treatItems || [], name, chart, doctor, doctorCn: doctorCn || doctor, date, nation };
+        renderPreview(generatedReport);
+        showDirectEditPanel(reportKo, reportCn, reportEn);
+        showToast('📝 임시 리포트 생성됨 — 직접 편집 후 저장해 주세요');
+      } catch(fallbackErr) {
+        console.error('폴백 리포트 생성도 실패:', fallbackErr);
+        showToast('❌ 리포트 생성 불가 — F12 콘솔을 확인해 주세요');
+      }
+    }
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+    document.getElementById('step-3').className = 'step done';
+  }
+}
+
+// 폴백 리포트 생성
+function buildFallbackReport(name, doctor, date, concerns, skin, treatItems, lang) {
+  const isKo = lang === 'ko';
+  const visitDate = date ? `${new Date(date).getFullYear()}${isKo?'년':'年'} ${new Date(date).getMonth()+1}${isKo?'월':'月'} ${new Date(date).getDate()}${isKo?'일':'日'}` : '';
+
+  return {
+    greeting: isKo
+      ? `${name} 고객님, 오아로피부과의원 청량리점을 방문해 주셔서 진심으로 감사드립니다. 저희 오아로피부과는 피부과 전문의가 직접 시술을 집도하는 병원으로, 고객 한 분 한 분의 피부 상태를 면밀히 분석하여 가장 적합한 치료를 설계하고 있습니다. ${visitDate} 내원해 주신 ${name} 고객님의 시술 결과와 향후 케어 플랜을 정성껏 안내드립니다.`
+      : `${name} 顾客，非常感谢您光临OARO皮肤科清凉里分店。我们OARO皮肤科是由皮肤科专科医生亲自主导治疗的专业医院，对每位顾客的皮肤状态进行细致分析，制定最适合的治疗方案。以下是${visitDate}就诊的诊疗结果及后续护理计划。`,
+    overview: isKo
+      ? `${concerns ? `고객님의 주요 고민인 ${concerns}을(를) 중심으로 ` : ''}${skin ? `${skin} 피부 특성을 세심하게 고려하여 ` : ''}${treatItems.map(t=>t.item.name).join('·')} 복합 시술을 진행하였습니다. 각 시술은 상호 보완적으로 설계되어 더욱 자연스럽고 지속적인 효과를 기대할 수 있습니다.`
+      : `以${concerns||'皮肤改善'}为重点，${skin?`充分考虑${skin}的皮肤特性，`:''} 进行了${treatItems.map(t=>t.item.cn.split('(')[0]).join('·')}复合疗程。各项治疗相辅相成，可期待更自然、更持久的效果。`,
+    treatments: treatItems.map(t => ({
+      name: isKo ? t.item.name : (t.item.cn||t.item.name||'').split('(')[0].trim(),
+      detail: isKo
+        ? `${t.item.name} 시술을 통해 피부의 근본적인 개선을 도모하였습니다. ${t.optStr ? `(${t.optStr})` : ''}`
+        : `通过${t.item.cn.split('(')[0]}治疗，从根本上改善皮肤状态。${t.optStr ? `(${translateOptStr(t.optStr, t.item)})` : ''}`,
+      cautions: isKo ? t.item.cautionsKo : t.item.cautionsCn,
+      nextVisit: isKo ? (t.nextDateKo ? t.nextDateKo+'경' : '추후 안내') : (t.nextDateCn ? t.nextDateCn+'前后' : '待通知'),
+      nextReason: isKo ? `${t.item.interval} 주기로 효과를 유지해 주세요` : `请按照${t.item.intervalCn}的周期维持效果`
+    })),
+    closing: isKo
+      ? `시술 후 궁금하신 점이나 불편하신 사항은 언제든지 저희 오아로피부과에 문의해 주십시오. 담당 코디네이터가 직접 연락 드리겠습니다. 고객님의 아름다운 변화를 위해 항상 최선을 다하겠습니다.`
+      : `如有任何疑问或不适，请随时联系我们OARO皮肤科。我们的专属协调员将直接与您联系。我们将始终竭尽全力，为您的美丽蜕变保驾护航。`,
+    recommendations: recommendedItems.map(r => ({
+      name: isKo ? r.item.name : (r.item.cn||r.item.name||'').split('(')[0].trim(),
+      reason: r.reason
+        ? (isKo ? r.reason : `${(r.item.cn||r.item.name||'').split('(')[0].trim()} 疗程有助于改善您的皮肤状态，特此推荐。`)
+        : (isKo
+          ? `${r.item.name} 시술은 고객님의 피부 개선에 도움이 될 것으로 판단되어 추천드립니다.`
+          : `${(r.item.cn||r.item.name||'').split('(')[0].trim()} 疗程有助于改善您的皮肤状态，特此推荐。`),
+      interval: isKo ? r.item.interval : r.item.intervalCn
+    }))
+  };
+}
+
+function renderPreview(r) {
+  const isKo = previewLang === 'ko';
+  const isCn = previewLang === 'cn';
+  const isEn = previewLang === 'en';
+  let report = isKo ? r.reportKo : isCn ? r.reportCn : (r.reportEn || r.reportKo);
+  const body = document.getElementById('preview-body');
+
+  if (!report) {
+    body.innerHTML = '<div class="preview-empty">리포트를 생성하는 중입니다...</div>';
+    return;
+  }
+
+  // ⭐ 중국어 미리보기 시 한글 강제 정리 (마지막 안전망)
+  if (isCn && report) {
+    const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+    if (HANGUL_RE.test(JSON.stringify(report))) {
+      console.warn('⚠️ 미리보기 단계에서 중국어에 한글 발견 - 사전 매핑 적용');
+      report = postProcessChinese(report);
+      // generatedReport에도 반영해서 영구 적용
+      if (r.reportCn) {
+        r.reportCn.greeting = report.greeting;
+        r.reportCn.overview = report.overview;
+        r.reportCn.closing = report.closing;
+        r.reportCn.treatments = report.treatments;
+        r.reportCn.recommendations = report.recommendations;
+      }
+      // 편집창에도 반영
+      const eg = document.getElementById('edit-greeting-cn');
+      const eo = document.getElementById('edit-overview-cn');
+      const ec = document.getElementById('edit-closing-cn');
+      if (eg && report.greeting) eg.value = report.greeting;
+      if (eo && report.overview) eo.value = report.overview;
+      if (ec && report.closing)  ec.value = report.closing;
+    }
+  }
+
+  // 시술 칩
+  const chipsHtml = r.treatItems.map(t => {
+    const displayName = isKo ? t.item.name : (t.item.cn||t.item.name||'').split('(')[0].trim();
+    const displayOpt  = t.optStr ? (isKo ? t.optStr : translateOptStr(t.optStr, t.item)) : '';
+    return `<span class="pv-chip">${displayName}${displayOpt ? ` · ${displayOpt}` : ''}</span>`;
+  }).join('');
+
+  // 시술별 개별 섹션
+  const treatmentsHtml = (report.treatments || []).map((t, i) => {
+    const ti = r.treatItems[i];
+    const productDesc = ti ? (isKo ? ti.productDescKo : ti.productDescCn) : '';
+    const cautionsList = (t.cautions || []).map(c =>
+      `<div class="pv-caution-item"><div class="pv-dot"></div>${c}</div>`
+    ).join('');
+
+    return `
+      <div class="pv-treat-block">
+        <div class="pv-treat-title">
+          <span class="pv-treat-num">${i+1}</span>
+          ${cLang(t.name || '')}
+        </div>
+        ${productDesc ? `<div class="pv-product-desc">📦 ${productDesc}</div>` : ''}
+        ${t.detail ? `<div class="pv-text" style="margin-bottom:10px;">${cLang(t.detail)}</div>` : ''}
+        ${cautionsList ? `
+          <div class="pv-sub-label">${isKo ? '⚠️ 주의사항' : isCn ? '⚠️ 注意事项' : '⚠️ Precautions'}</div>
+          ${cautionsList}
+        ` : ''}
+        ${t.nextVisit ? `
+          <div class="pv-next-visit">
+            <div class="pv-next-icon">📅</div>
+            <div class="pv-next-info">
+              <div class="pv-next-date">${cLang(t.nextVisit)}</div>
+              <div class="pv-next-reason">${isCn?cleanCn(t.nextReason||''):isEn?cleanEn(t.nextReason||''):(t.nextReason||'')}</div>
+            </div>
+          </div>
+        ` : ''}
+      </div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="pv-section">
+      <div class="pv-label">${isKo ? '시술 내용' : '诊疗项目'}</div>
+      <div class="pv-chips">${chipsHtml}</div>
+    </div>
+
+    <div class="pv-section">
+      <div class="pv-label">${isKo ? '인사말' : '问候语'}</div>
+      <div class="pv-text" style="line-height:1.95;">${cLang(report.greeting || '')}</div>
+    </div>
+
+    <div class="pv-section">
+      <div class="pv-label">${isKo ? '종합 소견' : '综合诊断'}</div>
+      <div class="pv-text" style="line-height:1.95;">${cLang(report.overview || '')}</div>
+    </div>
+
+    <div class="pv-section">
+      <div class="pv-label">${isKo ? '시술별 안내 · 주의사항 · 케어 플랜' : '各项治疗说明 · 注意事项 · 护理计划'}</div>
+      ${treatmentsHtml}
+    </div>
+
+    <div class="pv-section">
+      <div class="pv-label">${isKo ? '마무리 인사' : '结束语'}</div>
+      <div class="pv-text" style="line-height:1.95;border-left:2px solid rgba(200,169,122,0.3);padding-left:12px;">${cLang(report.closing || '')}</div>
+    </div>
+
+    ${(report.recommendations && report.recommendations.length) ? `
+    <div class="pv-section">
+      <div class="pv-label" style="color:rgba(93,184,122,0.8);">${isKo ? '✦ 향후 추천 시술' : '✦ 后续推荐疗程'}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:12px;line-height:1.6;">
+        ${isKo ? '이번에는 진행하지 않았지만, 고객님의 피부에 도움이 될 시술들을 안내드립니다.' : '本次未进行，但为您推荐有助于改善肤质的后续疗程。'}
+      </div>
+      ${report.recommendations.map(rec => `
+        <div class="pv-rec-block">
+          <div class="pv-rec-name">${cLang(rec.name || '')}</div>
+          ${rec.reason ? `<div class="pv-rec-reason">${cLang(rec.reason)}</div>` : ''}
+          ${rec.interval ? `<span class="pv-rec-interval">${isKo?"권장 주기":"建议周期"} · ${cLang(rec.interval)}</span>` : ''}
+        </div>`).join('')}
+    </div>` : ''}
+  `;
+}
+
+async function downloadReport() {
+  if (!generatedReport) { showToast('먼저 리포트를 생성해 주세요'); return; }
+
+  const btn = document.getElementById('download-btn');
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="dl-icon">⏳</span> 생성 중...';
+
+  const r = generatedReport;
+  const isKo = previewLang === 'ko';
+  const isCn = previewLang === 'cn';
+  const isEn = previewLang === 'en';
+  const report = isKo ? r.reportKo : isCn ? r.reportCn : (r.reportEn || r.reportKo);
+  const lang = previewLang;
+
+  // report-canvas-target 자동 생성 (없으면)
+  let target = document.getElementById('report-canvas-target');
+  if (!target) {
+    target = document.createElement('div');
+    target.id = 'report-canvas-target';
+    target.style.cssText = 'position:fixed;left:-9999px;top:0;width:480px;';
+    document.body.appendChild(target);
+  }
+
+  // 날짜 포맷
+  const visitDate = r.date
+    ? (isEn
+        ? new Date(r.date).toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'})
+        : `${new Date(r.date).getFullYear()}${isKo?'년':'年'} ${new Date(r.date).getMonth()+1}${isKo?'월':'月'} ${new Date(r.date).getDate()}${isKo?'일':'日'}`)
+    : '';
+
+  // 시술 칩
+  const chipsHtml = r.treatItems.map(t => {
+    const displayName = isKo ? t.item.name : isCn ? (t.item.cn||t.item.name||'').split('(')[0].trim() : t.item.name;
+    const displayOpt  = t.optStr ? (isKo ? t.optStr : (isCn ? translateOptStr(t.optStr, t.item) : t.optStr)) : '';
+    return `<span style="display:inline-block;margin:3px 4px 3px 0;padding:4px 11px;border-radius:20px;background:rgba(200,169,122,0.12);border:1px solid rgba(200,169,122,0.3);color:#DFC9A8;font-size:11px;">${displayName}${displayOpt ? ` · ${displayOpt}` : ''}</span>`;
+  }).join('');
+
+  const treatHtml = (report.treatments || []).map((t, i) => {
+    const ti = r.treatItems[i];
+    const productDesc = ti ? (isKo ? ti.productDescKo : ti.productDescCn) : '';
+    const cautionItems = (t.cautions || []).map(c =>
+      `<div style="display:flex;gap:8px;padding:7px 10px;margin-bottom:5px;background:rgba(255,255,255,0.04);border-radius:7px;border:1px solid rgba(255,255,255,0.08);font-size:11px;color:rgba(255,255,255,0.75);line-height:1.7;">
+        <span style="color:#C8A97A;margin-top:4px;flex-shrink:0;">·</span>${c}
+      </div>`
+    ).join('');
+
+    return `
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(200,169,122,0.2);border-radius:12px;padding:16px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:22px;height:22px;border-radius:50%;background:rgba(200,169,122,0.18);border:1px solid rgba(200,169,122,0.45);display:flex;align-items:center;justify-content:center;font-size:10px;color:#C8A97A;flex-shrink:0;font-family:'Cinzel',serif;">${i+1}</div>
+          <div style="font-size:13px;font-weight:600;color:#F5EFE6;">${cLang(t.name||'')}</div>
+        </div>
+        ${productDesc ? `<div style="font-size:11px;color:rgba(200,169,122,0.65);line-height:1.75;padding:8px 10px;background:rgba(200,169,122,0.05);border-left:2px solid rgba(200,169,122,0.3);border-radius:0 6px 6px 0;margin-bottom:10px;">📦 ${productDesc}</div>` : ''}
+        ${t.detail ? `<div style="font-size:12px;color:rgba(255,255,255,0.72);line-height:1.85;margin-bottom:10px;">${cLang(t.detail)}</div>` : ''}
+        ${cautionItems ? `<div style="font-size:10px;color:rgba(200,169,122,0.72);letter-spacing:1px;margin:10px 0 6px;font-weight:600;">${isKo?'⚠️ 주의사항':'⚠️ 注意事项'}</div>${cautionItems}` : ''}
+        ${t.nextVisit ? `
+          <div style="display:flex;align-items:center;gap:10px;margin-top:12px;background:rgba(200,169,122,0.07);border:1px solid rgba(200,169,122,0.28);border-radius:10px;padding:10px 14px;">
+            <span style="font-size:16px;flex-shrink:0;">📅</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#DFC9A8;margin-bottom:2px;">${cLang(t.nextVisit)}</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.42);">${t.nextReason||''}</div>
+            </div>
+          </div>` : ''}
+      </div>`;
+  }).join('');
+
+  target.innerHTML = `
+    <div style="background:#131009;padding:32px 28px 40px;min-width:480px;max-width:480px;font-family:'Noto Sans KR','Noto Sans SC','Noto Sans TC',sans-serif;color:#F5EFE6;">
+
+      <!-- 헤더 -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid rgba(200,169,122,0.2);">
+        <div>
+          <div style="font-family:'Cinzel',serif;font-size:18px;color:#C8A97A;letter-spacing:2px;margin-bottom:4px;">OARO</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:1px;">${isKo?'오아로피부과의원 청량리점':'OARO皮肤科 清凉里分店'}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:rgba(200,169,122,0.6);margin-bottom:3px;">${visitDate}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.45);">${isKo ? r.doctor+' 원장' : (r.doctorCn||r.doctor)+' 院长'}</div>
+        </div>
+      </div>
+
+      <!-- 고객명 -->
+      <div style="margin-bottom:20px;">
+        <div style="font-size:10px;color:rgba(200,169,122,0.55);letter-spacing:2px;margin-bottom:6px;font-family:'Cinzel',serif;">${isKo?'PATIENT':'患者'}</div>
+        <div style="font-size:22px;font-weight:700;color:#FFFFFF;letter-spacing:1px;">${r.name}</div>
+      </div>
+
+      <!-- 시술 내용 -->
+      <div style="margin-bottom:20px;">
+        <div style="font-size:9px;color:rgba(200,169,122,0.6);letter-spacing:2px;margin-bottom:8px;font-family:'Cinzel',serif;text-transform:uppercase;">${isKo?'시술 내용':'诊疗项目'}</div>
+        <div>${chipsHtml}</div>
+      </div>
+
+      <!-- 인사말 -->
+      ${report.greeting ? `
+      <div style="margin-bottom:20px;padding:16px;background:rgba(200,169,122,0.05);border:1px solid rgba(200,169,122,0.15);border-radius:12px;">
+        <div style="font-size:9px;color:rgba(200,169,122,0.6);letter-spacing:2px;margin-bottom:10px;font-family:'Cinzel',serif;text-transform:uppercase;">${isKo?'인사말':isCn?'问候语':'Greeting'}</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.78);line-height:1.95;">${cLang(report.greeting)}</div>
+      </div>` : ''}
+
+      <!-- 종합 소견 -->
+      ${report.overview ? `
+      <div style="margin-bottom:20px;">
+        <div style="font-size:9px;color:rgba(200,169,122,0.6);letter-spacing:2px;margin-bottom:10px;font-family:'Cinzel',serif;text-transform:uppercase;">${isKo?'종합 소견':isCn?'综合诊断':'Overview'}</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.78);line-height:1.95;">${cLang(report.overview)}</div>
+      </div>` : ''}
+
+      <!-- 시술별 안내 -->
+      <div style="margin-bottom:20px;">
+        <div style="font-size:9px;color:rgba(200,169,122,0.6);letter-spacing:2px;margin-bottom:12px;font-family:'Cinzel',serif;text-transform:uppercase;">${isKo?'시술별 안내 · 주의사항 · 케어 플랜':'各项说明 · 注意事项 · 护理计划'}</div>
+        ${treatHtml}
+      </div>
+
+      <!-- 마무리 -->
+      ${report.closing ? `
+      <div style="padding:16px;border-left:2px solid rgba(200,169,122,0.35);margin-bottom:20px;">
+        <div style="font-size:9px;color:rgba(200,169,122,0.6);letter-spacing:2px;margin-bottom:10px;font-family:'Cinzel',serif;text-transform:uppercase;">${isKo?'마무리 인사':isCn?'结束语':'Closing'}</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.72);line-height:1.95;">${cLang(report.closing)}</div>
+      </div>` : ''}
+
+      <!-- 향후 추천 시술 -->
+      ${(report.recommendations && report.recommendations.length) ? `
+      <div style="margin-bottom:20px;">
+        <div style="font-size:9px;color:rgba(93,184,122,0.75);letter-spacing:2px;margin-bottom:10px;font-family:'Cinzel',serif;text-transform:uppercase;">${isKo?'✦ 향후 추천 시술':'✦ 后续推荐疗程'}</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.32);margin-bottom:10px;line-height:1.6;">
+          ${isKo?'이번에는 진행하지 않았지만, 고객님의 피부에 도움이 될 시술들을 안내드립니다.':'本次未进行，但为您推荐有助于改善肤质的后续疗程。'}
+        </div>
+        ${report.recommendations.map(rec => `
+          <div style="background:rgba(93,184,122,0.05);border:1px solid rgba(93,184,122,0.18);border-radius:10px;padding:13px;margin-bottom:8px;">
+            <div style="font-size:13px;font-weight:600;color:rgba(93,184,122,0.9);margin-bottom:6px;">${cLang(rec.name||'')}</div>
+            ${rec.reason ? `<div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.8;margin-bottom:8px;">${cLang(rec.reason)}</div>` : ''}
+            ${rec.interval ? `<span style="display:inline-block;font-size:10px;padding:3px 10px;border-radius:20px;background:rgba(93,184,122,0.1);border:1px solid rgba(93,184,122,0.25);color:rgba(93,184,122,0.8);">${isKo?"권장 주기":"建议周期"} · ${cLang(rec.interval)}</span>` : ''}
+          </div>`).join('')}
+      </div>` : ''}
+
+      <!-- 푸터 -->
+      <div style="padding-top:18px;border-top:1px solid rgba(200,169,122,0.15);display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-family:'Cinzel',serif;font-size:9px;color:rgba(200,169,122,0.45);letter-spacing:2px;">Powered by MediBridge</div>
+        <div style="font-size:9px;color:rgba(255,255,255,0.2);">${r.chart || ''}</div>
+      </div>
+    </div>`;
+
+  // ── html2canvas 캡처 ──
+  try {
+    if (typeof html2canvas === 'undefined') {
+      throw new Error('html2canvas 라이브러리가 로드되지 않았습니다');
+    }
+    await document.fonts.ready;
+    await new Promise(resolve => setTimeout(resolve, 600));
+
+    const captureEl = target.firstElementChild || target;
+    if (!captureEl) {
+      throw new Error('캡처할 요소가 없습니다');
+    }
+
+    const canvas = await html2canvas(captureEl, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#131009',
+      logging: false,
+      windowWidth: 480,
+    });
+
+    // 다운로드
+    const link = document.createElement('a');
+    const langLabel = lang.toUpperCase();
+    const fileName = `OARO_${(r.name||'patient').replace(/[^\w가-힣]/g,'')}_${r.date || 'report'}_${langLabel}.png`;
+    link.download = fileName;
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+
+    const langText = isKo ? '한국어' : isCn ? '中文' : 'English';
+    showToast(`✅ 이미지 저장 완료 · ${langText} 버전`);
+
+  } catch(e) {
+    console.error('이미지 생성 오류:', e);
+    showToast('❌ 이미지 생성 실패: ' + (e.message || e.toString()));
+  } finally {
+    if (target) target.innerHTML = '';
+    btn.classList.remove('loading');
+    btn.innerHTML = '<span class="dl-icon">↓</span> 이미지 저장';
+  }
+}
+
+function setPreviewLang(lang) {
+  previewLang = lang;
+  document.getElementById('plang-ko').classList.toggle('active', lang === 'ko');
+  document.getElementById('plang-cn').classList.toggle('active', lang === 'cn');
+  const enBtn = document.getElementById('plang-en');
+  if (enBtn) enBtn.classList.toggle('active', lang === 'en');
+  if (generatedReport) renderPreview(generatedReport);
+}
+
+function copyReport() {
+  if (!generatedReport) { showToast('먼저 리포트를 생성해 주세요'); return; }
+  const r = generatedReport;
+  const isKo = previewLang === 'ko';
+  const text = isKo
+    ? `[시술 소견]\n${r.reportKo}\n\n[주의사항]\n${r.cautionsKo.map(c=>`• ${c}`).join('\n')}\n\n[케어 플랜]\n${r.careItems.map(c=>`• ${c.nameKo}: ${c.interval}`).join('\n')}`
+    : `[诊疗说明]\n${r.reportCn}\n\n[术后注意事项]\n${r.cautionsCn.map(c=>`• ${c}`).join('\n')}\n\n[后续护理建议]\n${r.careItems.map(c=>`• ${c.nameCn}: ${c.intervalCn}`).join('\n')}`;
+  navigator.clipboard.writeText(text).then(() => showToast('✓ 클립보드에 복사되었습니다'));
+}
+
+// ── Supabase 연결 ──────────────────────────────────
+const SUPABASE_URL = 'https://nbpijsjtkgkapvefibyh.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5icGlqc2p0a2drYXB2ZWZpYnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1ODE5ODIsImV4cCI6MjA5MzE1Nzk4Mn0.MhJmztryUxwUbi5rxwZ-8PFp4obDgANxfZ8KvYnhy0E';
+const SB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── 저장된 리포트 ID (공개 처리용) ──
+let savedReportId  = null;
+let savedVisitId   = null;
+
+async function saveReport() {
+  if (!generatedReport) { showToast('먼저 리포트를 생성해 주세요'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.textContent = '저장 중...';
+  const statusEl = document.getElementById('save-status');
+  if (statusEl) statusEl.style.display = 'none';
+
+  const r = generatedReport;
+
+  // 차트번호 확인
+  const chartNum = r.chart || document.getElementById('f-chart')?.value?.trim();
+  if (!chartNum) {
+    showToast('❌ 차트번호가 없습니다. 환자 정보를 입력해 주세요.');
+    btn.disabled = false;
+    btn.textContent = '✦ DB 저장';
+    return;
+  }
+
+  // ── 저장 전 한글 잔존 검증 + 자동 정리 (중국어 리포트) ──
+  const HANGUL_RE = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+  if (r.reportCn && HANGUL_RE.test(JSON.stringify(r.reportCn))) {
+    console.warn('⚠️ 저장 전 중국어 리포트에 한글 잔존 - 자동 정리');
+    btn.textContent = '한글 정리 중...';
+
+    // 1단계: 사전 매핑
+    r.reportCn = postProcessChinese(r.reportCn);
+
+    // 2단계: 그래도 남으면 AI 추출 번역
+    if (HANGUL_RE.test(JSON.stringify(r.reportCn))) {
+      console.warn('⚠️ 사전 매핑 후에도 한글 잔존 - AI 추출 번역');
+      r.reportCn = await aiTranslateRemainingHangul(r.reportCn);
+    }
+
+    if (HANGUL_RE.test(JSON.stringify(r.reportCn))) {
+      const remaining = JSON.stringify(r.reportCn).match(/[가-힣]+/g);
+      console.warn('⚠️ 최종 잔존 한글:', remaining);
+      showToast('⚠️ 일부 한글이 번역되지 못했습니다. 콘솔 확인');
+    } else {
+      console.log('✅ 한글 정리 완료');
+      showToast('✅ 한글 자동 정리 완료');
+      // 편집창과 미리보기에도 반영
+      const eg = document.getElementById('edit-greeting-cn');
+      const eo = document.getElementById('edit-overview-cn');
+      const ec = document.getElementById('edit-closing-cn');
+      if (eg) eg.value = r.reportCn.greeting || '';
+      if (eo) eo.value = r.reportCn.overview || '';
+      if (ec) ec.value = r.reportCn.closing || '';
+      renderPreview(r);
+    }
+    btn.textContent = '저장 중...';
+  }
+
+  // ⭐ 폼에서 현재 값 재읽기 (사용자가 수정했을 수 있음)
+  const currentDate = document.getElementById('f-date')?.value || r.date || new Date().toISOString().slice(0,10);
+  const currentDoctor = document.getElementById('f-doctor')?.value?.split('|')[0] || r.doctor || '';
+  // generatedReport에도 반영
+  r.date = currentDate;
+  r.doctor = currentDoctor;
+
+  try {
+    let visitId = savedVisitId || null;
+
+    // savedVisitId 없으면 최근 내원기록 조회
+    if (!visitId) {
+      const { data: visitData } = await SB
+        .from('visits')
+        .select('id, visit_date, doctor, treatments, feedback_status')
+        .eq('chart_number', chartNum)
+        .order('visit_date', { ascending: false })
+        .limit(1)
+        .single();
+      visitId = visitData?.id || null;
+    }
+
+    // 내원기록도 없으면 새로 생성
+    if (!visitId) {
+      const treatNames = (r.treatItems || []).map(t => t?.item?.name || '').filter(Boolean);
+      const { data: newVisit, error: nvErr } = await SB
+        .from('visits')
+        .insert({
+          chart_number:    chartNum,
+          visit_date:      currentDate,
+          status:          '내원완료',
+          doctor:          r.doctor || '',
+          treatments:      treatNames,
+          feedback_status: '피드백 해야함',
+        })
+        .select('id')
+        .single();
+      if (nvErr) {
+        console.error('visits.insert 오류:', nvErr);
+        throw nvErr;
+      }
+      visitId = newVisit.id;
+    }
+
+    savedVisitId = visitId;
+
+    // 기존 리포트 확인
+    const { data: existReport } = await SB
+      .from('reports')
+      .select('id, is_published')
+      .eq('visit_id', visitId)
+      .maybeSingle();
+
+    // JSON 안전 변환 (문자열이면 그대로, 배열이면 stringify, 없으면 빈 배열)
+    const toJson = v => {
+      if (typeof v === 'string') {
+        try { JSON.parse(v); return v; } catch { return '[]'; }
+      }
+      return JSON.stringify(Array.isArray(v) ? v : (v || []));
+    };
+
+    const payload = {
+      visit_id:           visitId,
+      chart_number:       chartNum,
+      greeting_ko:        r.reportKo?.greeting        || '',
+      overview_ko:        r.reportKo?.overview         || '',
+      closing_ko:         r.reportKo?.closing          || '',
+      treatments_ko:      toJson(r.reportKo?.treatments),
+      recommendations_ko: toJson(r.reportKo?.recommendations),
+      greeting_cn:        r.reportCn?.greeting        || '',
+      overview_cn:        r.reportCn?.overview         || '',
+      closing_cn:         r.reportCn?.closing          || '',
+      treatments_cn:      toJson(r.reportCn?.treatments),
+      recommendations_cn: toJson(r.reportCn?.recommendations),
+    };
+
+    // ⭐ 수정 시 is_published 기존 상태 유지 (신규만 false)
+    if (!existReport?.id) {
+      payload.is_published = false;
+    }
+
+    let reportId;
+    if (existReport?.id) {
+      console.log('📝 기존 리포트 수정:', existReport.id);
+      const { error } = await SB.from('reports').update(payload).eq('id', existReport.id);
+      if (error) {
+        console.error('reports.update 오류:', error);
+        throw error;
+      }
+      reportId = existReport.id;
+    } else {
+      console.log('📝 신규 리포트 생성');
+      payload.is_published = false;
+      const { data: newRep, error } = await SB.from('reports').insert(payload).select('id').single();
+      if (error) {
+        console.error('reports.insert 오류:', error);
+        throw error;
+      }
+      reportId = newRep.id;
+    }
+
+    savedReportId = reportId;
+
+    // 내원기록 피드백 상태 + 날짜/담당의 업데이트
+    await SB.from('visits')
+      .update({
+        feedback_status: '피드백 해야함',
+        visit_date: currentDate,
+        doctor: currentDoctor,
+      })
+      .eq('id', visitId);
+
+    // ── 케어 일정 자동 생성 ──
+    // 기존 케어 일정 삭제 (이 visit에 대한 것만)
+    try {
+      await SB.from('care_schedules').delete().eq('visit_id', visitId);
+    } catch(e) { console.warn('기존 케어 일정 삭제 실패:', e); }
+
+    // 시술별 권장 재방문일 → care_schedules 생성
+    const careRows = [];
+    const visitDate = r.date || new Date().toISOString().slice(0,10);
+    const toIsoDate = d => {
+      if (!d) return null;
+      if (typeof d === 'string') return d.slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      return `${y}-${m}-${day}`;
+    };
+
+    for (const ti of (r.treatItems || [])) {
+      const item = ti.item;
+      const nextDateStr = toIsoDate(ti.nextDate);
+      if (!nextDateStr || !item) continue;
+
+      careRows.push({
+        chart_number:   chartNum,
+        visit_id:       visitId,
+        treatment_name: item.name,
+        treatment_cn:   item.cn || item.name,
+        last_date:      visitDate,
+        next_date:      nextDateStr,
+        interval_desc:  item.interval || '',
+        status:         '예정',
+      });
+    }
+
+    if (careRows.length) {
+      try {
+        const { error: careErr } = await SB.from('care_schedules').insert(careRows);
+        if (careErr) {
+          console.warn('케어 일정 저장 일부 실패:', careErr);
+          // treatment_cn / interval_desc 컬럼이 없는 경우 fallback
+          if (careErr.message?.includes('column') || careErr.code === 'PGRST204') {
+            const fallbackRows = careRows.map(r => ({
+              chart_number:   r.chart_number,
+              visit_id:       r.visit_id,
+              treatment_name: r.treatment_name,
+              last_date:      r.last_date,
+              next_date:      r.next_date,
+              status:         r.status,
+            }));
+            await SB.from('care_schedules').insert(fallbackRows);
+          }
+        }
+      } catch(e) {
+        console.warn('케어 일정 생성 오류:', e);
+      }
+    }
+
+    // 저장 완료 UI
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.borderTopColor = '#C3E6CB';
+      if (isDoctorMode) {
+        statusEl.innerHTML = `
+          <div style="font-weight:700;color:#22A06B;margin-bottom:6px;">✅ 리포트 저장 완료</div>
+          <div style="color:#4A4A6A;font-size:11px;">
+            관리자가 검토 후 환자 포털에 공개합니다.<br>
+            추가 수정이 필요하면 다시 저장해 주세요.
+          </div>
+          <div id="publish-status"></div>`;
+      } else {
+        statusEl.innerHTML = `
+          <div style="font-weight:700;color:#22A06B;margin-bottom:6px;">✅ 저장 완료</div>
+          <div style="color:#4A4A6A;font-size:11px;margin-bottom:10px;">
+            환자가 열람하려면 <b>[📤 공개하기]</b>를 눌러주세요.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="saveReport()" style="padding:7px 16px;background:#F7F8FA;color:#4A4A6A;border:1.5px solid #E4E6F0;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">
+              ✏️ 다시 수정 저장
+            </button>
+            <button onclick="publishNow()" id="publish-btn" style="padding:7px 16px;background:#E8537A;color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;">
+              📤 공개하기
+            </button>
+          </div>
+          <div id="publish-status" style="margin-top:8px;font-size:11px;"></div>`;
+      }
+    }
+    showToast('✅ DB 저장 완료');
+
+  } catch(e) {
+    console.error('saveReport 오류 상세:', e);
+    const errMsg = e?.message || e?.details || e?.hint || e?.code || '알 수 없는 오류';
+    showToast('❌ 저장 실패: ' + errMsg);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = isDoctorMode ? '💾 리포트 저장 (관리자 검토 후 공개)' : '✦ DB 저장';
+  }
+}
+// ── 저장 후 즉시 공개 ──
+async function publishNow() {
+  if (!savedReportId || !savedVisitId) {
+    showToast('먼저 저장을 완료해 주세요');
+    return;
+  }
+
+  const btn = document.getElementById('publish-btn');
+  const status = document.getElementById('publish-status');
+  btn.disabled = true;
+  btn.textContent = '공개 중...';
+
+  try {
+    // reports.is_published = true
+    const { error: rErr } = await SB.from('reports')
+      .update({ is_published: true, published_at: new Date().toISOString() })
+      .eq('id', savedReportId);
+    if (rErr) throw rErr;
+
+    // visits.feedback_status = '피드백완료'
+    await SB.from('visits')
+      .update({ feedback_status: '피드백완료' })
+      .eq('id', savedVisitId);
+
+    btn.style.display = 'none';
+    status.textContent = '✅ 공개 완료! 환자가 포털에서 열람할 수 있습니다';
+    status.style.color = '#22A06B';
+    showToast('✅ 리포트 공개 완료 · 환자 포털에서 열람 가능');
+
+  } catch(e) {
+    status.textContent = '❌ 공개 실패: ' + e.message;
+    status.style.color = '#E8574A';
+    btn.disabled = false;
+    btn.textContent = '📤 지금 바로 공개하기';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>

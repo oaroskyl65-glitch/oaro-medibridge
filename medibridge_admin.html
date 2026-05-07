@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediBridge · 관리자</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Cinzel:wght@400;500;600&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --pink:#E8537A;--pink-l:#F07A99;--pink-d:#C4395A;--pink-bg:rgba(232,83,122,0.08);
+  --bg:#F7F8FA;--bg-2:#FFFFFF;--bg-3:#F0F1F5;
+  --text:#1A1A2E;--text-2:#4A4A6A;--text-3:#9090B0;
+  --border:#E4E6F0;--border-2:#D0D3E8;
+  --green:#22A06B;--red:#E8574A;--blue:#4C7EF4;--orange:#F0963A;
+  --shadow:0 1px 4px rgba(0,0,0,0.08),0 4px 16px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.1),0 8px 32px rgba(0,0,0,0.06);
+  --r:10px;--sidebar:240px;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);display:flex;-webkit-font-smoothing:antialiased;}
+
+/* 로그인 */
+/* ── 로그인 화면 ── */
+#login-screen{
+  position:fixed;inset:0;z-index:1000;
+  display:flex;align-items:stretch;
+}
+/* 왼쪽 브랜드 패널 */
+.login-panel-left{
+  flex:1;
+  background:linear-gradient(145deg,#E8537A 0%,#C4395A 55%,#9B1A40 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 48px;position:relative;overflow:hidden;
+}
+.login-panel-left::before{
+  content:'';position:absolute;top:-80px;right:-80px;
+  width:320px;height:320px;border-radius:50%;
+  background:rgba(255,255,255,0.07);
+}
+.login-panel-left::after{
+  content:'';position:absolute;bottom:-100px;left:-60px;
+  width:280px;height:280px;border-radius:50%;
+  background:rgba(255,255,255,0.05);
+}
+.lp-brand{font-family:'Cinzel',serif;font-size:42px;color:#fff;letter-spacing:6px;margin-bottom:8px;position:relative;z-index:1;}
+.lp-brand-sub{font-size:12px;color:rgba(255,255,255,0.7);letter-spacing:3px;margin-bottom:48px;position:relative;z-index:1;}
+.lp-desc{max-width:300px;text-align:center;position:relative;z-index:1;}
+.lp-desc-title{font-size:18px;font-weight:700;color:#fff;margin-bottom:12px;line-height:1.5;}
+.lp-desc-text{font-size:13px;color:rgba(255,255,255,0.65);line-height:1.8;}
+.lp-features{margin-top:40px;display:flex;flex-direction:column;gap:12px;position:relative;z-index:1;width:100%;max-width:280px;}
+.lp-feature{display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(255,255,255,0.1);border-radius:10px;backdrop-filter:blur(4px);}
+.lp-feature-icon{font-size:18px;flex-shrink:0;}
+.lp-feature-text{font-size:12px;color:rgba(255,255,255,0.85);line-height:1.5;}
+
+/* 오른쪽 로그인 폼 */
+.login-panel-right{
+  width:460px;flex-shrink:0;
+  background:#FFFFFF;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 52px;
+}
+.login-welcome{font-size:13px;color:var(--text-3);margin-bottom:8px;letter-spacing:0.5px;}
+.login-title{font-size:28px;font-weight:700;color:var(--text);margin-bottom:36px;line-height:1.3;}
+.login-title span{color:var(--pink);}
+.login-form{width:100%;}
+.login-label{font-size:12px;color:var(--text-2);margin-bottom:6px;font-weight:600;display:block;}
+.login-input{
+  width:100%;padding:14px 16px;margin-bottom:16px;
+  background:#F7F8FA;border:2px solid var(--border);
+  border-radius:10px;color:var(--text);
+  font-family:'Noto Sans KR',sans-serif;font-size:14px;
+  outline:none;transition:all .2s;
+}
+.login-input:focus{border-color:var(--pink);background:#fff;box-shadow:0 0 0 4px rgba(232,83,122,0.1);}
+.login-input::placeholder{color:var(--text-3);}
+.login-btn{
+  width:100%;padding:15px;margin-top:8px;
+  background:linear-gradient(135deg,var(--pink),var(--pink-d));
+  border:none;border-radius:12px;
+  font-family:'Cinzel',serif;font-size:12px;letter-spacing:4px;
+  color:#fff;cursor:pointer;transition:all .25s;
+  box-shadow:0 6px 20px rgba(232,83,122,0.4);
+  font-weight:600;
+}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(232,83,122,0.5);}
+.login-btn:active{transform:translateY(0);}
+.login-err{font-size:12px;color:var(--red);margin-top:10px;text-align:center;font-weight:500;}
+.login-hint{
+  margin-top:24px;padding:14px 16px;
+  background:#FFF5F8;border:1.5px solid rgba(232,83,122,0.15);
+  border-radius:10px;font-size:11px;color:var(--text-3);line-height:1.9;
+  width:100%;
+}
+.login-hint b{color:var(--pink);font-weight:700;}
+
+/* 사이드바 */
+.sidebar{width:var(--sidebar);flex-shrink:0;background:#FFFFFF;border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow:hidden;box-shadow:2px 0 8px rgba(0,0,0,0.04);}
+.sb-header{padding:22px 18px 16px;border-bottom:1px solid var(--border);}
+.sb-logo{font-family:'Cinzel',serif;font-size:16px;color:var(--pink);letter-spacing:2px;}
+.sb-sub{font-size:10px;color:var(--text-3);letter-spacing:0.5px;margin-top:2px;}
+.sb-nav{flex:1;overflow-y:auto;padding:10px;}
+.sb-nav::-webkit-scrollbar{width:0;}
+.sb-section{font-size:9px;color:var(--text-3);letter-spacing:2px;padding:14px 8px 4px;text-transform:uppercase;font-weight:600;}
+.sb-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:2px;}
+.sb-item:hover{background:var(--bg-3);}
+.sb-item.active{background:var(--pink-bg);border-color:rgba(232,83,122,0.2);}
+.sb-icon{font-size:14px;width:20px;text-align:center;flex-shrink:0;}
+.sb-label{font-size:12px;color:var(--text-2);}
+.sb-item.active .sb-label{color:var(--pink);font-weight:600;}
+.sb-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:700;}
+.sb-footer{padding:14px 16px;border-top:1px solid var(--border);background:var(--bg);}
+.sb-user{font-size:11px;color:var(--text-2);font-weight:500;}
+
+/* 메인 */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:#FFFFFF;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.page-title{font-family:'Cinzel',serif;font-size:13px;letter-spacing:2px;color:var(--text);font-weight:600;}
+.topbar-actions{display:flex;gap:8px;}
+.btn{padding:7px 16px;border-radius:8px;font-size:11px;cursor:pointer;border:1.5px solid var(--border);font-family:'Noto Sans KR',sans-serif;transition:all .2s;font-weight:500;}
+.btn-primary{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 2px 8px rgba(232,83,122,0.25);}
+.btn-primary:hover{background:var(--pink-d);border-color:var(--pink-d);transform:translateY(-1px);box-shadow:0 4px 12px rgba(232,83,122,0.35);}
+.btn-ghost{background:transparent;color:var(--text-2);border-color:var(--border);}
+.btn-ghost:hover{color:var(--text);background:var(--bg-3);}
+.btn-green{background:#E8F8F0;border-color:rgba(34,160,107,0.3);color:var(--green);}
+.btn-green:hover{background:#D0F0E4;}
+.content{flex:1;overflow-y:auto;padding:24px;background:var(--bg);}
+.content::-webkit-scrollbar{width:4px;}
+.content::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:2px;}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:24px;}
+.kpi{background:#FFFFFF;border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.kpi-label{font-size:10px;color:var(--text-3);letter-spacing:0.5px;margin-bottom:10px;font-weight:600;text-transform:uppercase;}
+.kpi-value{font-size:26px;font-weight:700;color:var(--text);line-height:1;}
+.kpi-value.gold{color:var(--pink);}
+.kpi-value.green{color:var(--green);}
+.kpi-value.red{color:var(--red);}
+.kpi-value.orange{color:var(--orange);}
+.kpi-sub{font-size:11px;color:var(--text-3);margin-top:6px;}
+
+/* 섹션 */
+.section{background:#FFFFFF;border:1px solid var(--border);border-radius:var(--r);margin-bottom:20px;overflow:hidden;box-shadow:var(--shadow);}
+.section-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:#FAFBFF;}
+.section-title{font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;color:var(--pink);text-transform:uppercase;font-weight:600;}
+
+/* 테이블 */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{font-size:10px;letter-spacing:0.5px;color:var(--text-3);padding:10px 16px;text-align:left;border-bottom:1.5px solid var(--border);text-transform:uppercase;font-weight:700;background:#FAFBFF;}
+.data-table td{padding:12px 16px;font-size:12px;color:var(--text-2);border-bottom:1px solid var(--border);vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:#FFF5F8;}
+
+/* 뱃지 */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;}
+.badge-green{background:#E8F8F0;border:1px solid rgba(34,160,107,0.25);color:var(--green);}
+.badge-orange{background:#FFF3E0;border:1px solid rgba(240,150,58,0.25);color:var(--orange);}
+.badge-red{background:#FEF0EE;border:1px solid rgba(232,87,74,0.2);color:var(--red);}
+.badge-gray{background:var(--bg-3);border:1px solid var(--border);color:var(--text-3);}
+.badge-blue{background:#EEF3FF;border:1px solid rgba(76,126,244,0.25);color:var(--blue);}
+.badge-gold{background:var(--pink-bg);border:1px solid rgba(232,83,122,0.2);color:var(--pink);}
+
+/* 모달 */
+.modal-overlay{position:fixed;inset:0;background:rgba(26,26,46,0.45);z-index:900;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:#FFFFFF;border:1px solid var(--border);border-radius:16px;width:520px;max-width:95vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow-md);}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:#FAFBFF;}
+.modal-title{font-family:'Cinzel',serif;font-size:12px;letter-spacing:2px;color:var(--pink);font-weight:600;}
+.modal-close{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border);background:#fff;cursor:pointer;color:var(--text-3);font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.modal-close:hover{border-color:var(--red);color:var(--red);background:#FEF0EE;}
+.modal-body{padding:22px;overflow-y:auto;flex:1;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:#FAFBFF;}
+
+/* 폼 */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-field{display:flex;flex-direction:column;gap:5px;}
+.form-field.full{grid-column:1/-1;}
+.form-label{font-size:11px;color:var(--text-2);font-weight:600;}
+.form-input,.form-select,.form-textarea{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;background:#F7F8FA;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:12px;outline:none;transition:border-color .2s;width:100%;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--pink);background:#fff;box-shadow:0 0 0 3px rgba(232,83,122,0.08);}
+.form-select option{background:#fff;color:var(--text);}
+.form-textarea{resize:vertical;min-height:72px;line-height:1.7;}
+
+/* 검색바 */
+.search-bar{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);background:#FAFBFF;}
+.search-input{flex:1;padding:8px 12px;background:#F7F8FA;border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:12px;outline:none;transition:border-color .2s;}
+.search-input:focus{border-color:var(--pink);background:#fff;box-shadow:0 0 0 3px rgba(232,83,122,0.08);}
+
+/* 로딩 */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text-3);font-size:12px;gap:10px;}
+.spinner{width:18px;height:18px;border:2px solid var(--border-2);border-top-color:var(--pink);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* 토스트 */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--text);color:#fff;padding:10px 22px;border-radius:30px;font-size:11px;z-index:9999;transition:transform .3s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* 탭 */
+.tabs{display:flex;gap:4px;padding:12px 16px;border-bottom:1px solid var(--border);background:#FAFBFF;}
+.tab{padding:6px 16px;border-radius:20px;font-size:11px;cursor:pointer;border:1.5px solid transparent;color:var(--text-3);transition:all .2s;font-family:'Noto Sans KR',sans-serif;font-weight:500;}
+.tab.active{background:var(--pink-bg);border-color:rgba(232,83,122,0.25);color:var(--pink);font-weight:700;}
+
+/* 통계 바 */
+.stat-bar-wrap{margin-bottom:16px;}
+.stat-bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;}
+.stat-bar-name{color:var(--text-2);font-weight:500;}
+.stat-bar-val{color:var(--pink);font-weight:700;}
+.stat-bar-bg{height:7px;background:var(--bg-3);border-radius:4px;overflow:hidden;}
+.stat-bar-fill{height:100%;background:linear-gradient(90deg,var(--pink-d),var(--pink-l));border-radius:4px;transition:width .6s;}
+
+/* 빈 상태 */
+.empty{padding:40px;text-align:center;color:var(--text-3);font-size:12px;}
+
+/* 환자 목록 아코디언 */
+.patient-row:hover td{background:#FFF5F8!important;}
+.patient-row td{transition:background .15s;}
+/* 인라인 토글 셀렉트 */
+.inline-select{
+  padding:3px 6px;border:1px solid var(--border);border-radius:6px;
+  font-size:11px;color:var(--text-2);background:#F7F8FA;
+  font-family:'Noto Sans KR',sans-serif;cursor:pointer;outline:none;
+  transition:border-color .2s;max-width:110px;
+}
+.inline-select:hover{border-color:var(--pink);}
+.inline-select:focus{border-color:var(--pink);background:#fff;}
+
+/* 언어 전환 */
+.admin-lang-ko .a-cn{display:none!important;}
+.admin-lang-cn .a-ko{display:none!important;}
+.lang-switch-bar{display:flex;align-items:center;gap:4px;background:#fff;border:1.5px solid var(--border);border-radius:20px;padding:2px;}
+.lang-switch-btn{padding:4px 12px;border-radius:16px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--text-3);font-family:inherit;font-weight:500;transition:all .2s;}
+.lang-switch-btn.active{background:var(--pink);color:#fff;}
+</style>
+</head>
+<body class="admin-lang-ko">
+
+<!-- 로그인 -->
+<div id="login-screen">
+
+  <!-- 왼쪽: 브랜드 패널 -->
+  <div class="login-panel-left">
+    <div class="lp-brand">OARO</div>
+    <div class="lp-brand-sub">DERMATOLOGY CLINIC · 청량리점</div>
+    <div class="lp-desc">
+      <div class="lp-desc-title"><span class="a-ko">피부과 전문의<br>진료 관리 시스템</span><span class="a-cn">皮肤科专科医生<br>诊疗管理系统</span></div>
+      <div class="lp-desc-text"><span class="a-ko">환자 데이터, 리포트, 시술 주기까지<br>오아로 피부과의 모든 것을 한 곳에서</span><span class="a-cn">患者数据、报告、疗程周期<br>OARO皮肤科的一切尽在掌握</span></div>
+    </div>
+    <div class="lp-features">
+      <div class="lp-feature">
+        <div class="lp-feature-icon">📋</div>
+        <div class="lp-feature-text"><span class="a-ko">환자 등록 · 내원기록 · 예약 현황</span><span class="a-cn">患者登记 · 就诊记录 · 预约状态</span></div>
+      </div>
+      <div class="lp-feature">
+        <div class="lp-feature-icon">✨</div>
+        <div class="lp-feature-text"><span class="a-ko">AI 리포트 작성 · 환자 포털 발송</span><span class="a-cn">AI报告撰写 · 患者门户发送</span></div>
+      </div>
+      <div class="lp-feature">
+        <div class="lp-feature-icon">⏰</div>
+        <div class="lp-feature-text"><span class="a-ko">시술 주기 도래 알림 · 매출 통계</span><span class="a-cn">疗程周期提醒 · 销售统计</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 오른쪽: 로그인 폼 -->
+  <div class="login-panel-right">
+    <div class="login-welcome"><span class="a-ko">관리자 전용 페이지</span><span class="a-cn">管理员专用页面</span></div>
+    <div class="login-title"><span class="a-ko">안녕하세요,<br><span>MediBridge</span>입니다</span><span class="a-cn">您好，<br>欢迎使用<span>MediBridge</span></span></div>
+    <div class="login-form">
+      <label class="login-label"><span class="a-ko">사용자명</span><span class="a-cn">用户名</span></label>
+      <input class="login-input" id="login-user" type="text"
+        placeholder="아이디를 입력하세요" autocomplete="username">
+      <label class="login-label"><span class="a-ko">비밀번호</span><span class="a-cn">密码</span></label>
+      <input class="login-input" id="login-pass" type="password"
+        placeholder="비밀번호를 입력하세요"
+        onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="login-btn" onclick="doLogin()">✦ <span class="a-ko">로그인</span><span class="a-cn">登录</span></button>
+      <div class="login-err" id="login-err"></div>
+      <div class="login-hint">
+        <span class="a-ko">기본 계정: <b>admin / admin1234</b><br>로그인 후 비밀번호를 반드시 변경해 주세요</span><span class="a-cn">默认账号: <b>admin / admin1234</b><br>登录后请务必修改密码</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Supabase 설정 모달 -->
+</div>
+
+<!-- 비밀번호 변경 모달 -->
+<div class="modal-overlay" id="pw-modal">
+  <div class="modal" style="width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">🔑 <span class="a-ko">비밀번호 변경</span><span class="a-cn">修改密码</span></div>
+      <button class="modal-close" onclick="closeModal('pw-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:18px;padding:12px;background:#FFF0F5;border-radius:8px;font-size:12px;color:#C4395A;line-height:1.8;">
+        ⚠️ 보안을 위해 첫 로그인 후 반드시 비밀번호를 변경해 주세요.<br>
+        영문 대소문자 + 숫자 + 특수문자 조합 8자 이상 권장합니다.
+      </div>
+      <div class="form-field" style="margin-bottom:12px;">
+        <div class="form-label">현재 비밀번호</div>
+        <input class="form-input" id="pw-current" type="password" placeholder="현재 비밀번호 입력">
+      </div>
+      <div class="form-field" style="margin-bottom:12px;">
+        <div class="form-label">새 비밀번호</div>
+        <input class="form-input" id="pw-new" type="password" placeholder="8자 이상 · 영문+숫자+특수문자" oninput="checkPwStrength(this.value)">
+        <div id="pw-strength-bar" style="height:4px;border-radius:2px;background:#E8E8F0;margin-top:6px;overflow:hidden;">
+          <div id="pw-strength-fill" style="height:100%;width:0;border-radius:2px;transition:all .3s;"></div>
+        </div>
+        <div id="pw-strength-text" style="font-size:10px;margin-top:4px;color:var(--text-3);"></div>
+      </div>
+      <div class="form-field">
+        <div class="form-label">새 비밀번호 확인</div>
+        <input class="form-input" id="pw-confirm" type="password" placeholder="새 비밀번호 재입력">
+      </div>
+      <div id="pw-err" style="font-size:12px;color:var(--red);margin-top:8px;min-height:18px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('pw-modal')"><span class="a-ko">취소</span><span class="a-cn">取消</span></button>
+      <button class="btn btn-primary" onclick="changePassword()">✦ <span class="a-ko">변경 완료</span><span class="a-cn">修改完成</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 환자 등록 모달 -->
+<div class="modal-overlay" id="patient-modal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <div class="modal-title" id="patient-modal-title"><span class="a-ko">환자 신규 등록</span><span class="a-cn">新患者登记</span></div>
+      <button class="modal-close" onclick="closeModal('patient-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 중복 환자 감지 알림 -->
+      <div id="duplicate-warning" style="display:none;background:#FFF3E0;border:1.5px solid #FFB74D;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;line-height:1.8;">
+        <b style="color:#E65100;">⚠️ 동일한 이름의 환자가 있습니다</b><br>
+        <div id="duplicate-list" style="margin-top:6px;"></div>
+        <div style="margin-top:8px;display:flex;gap:8px;">
+          <button onclick="useExistingPatient()" class="btn btn-primary" style="font-size:11px;padding:5px 12px;">
+            기존 환자에 내원 추가
+          </button>
+          <button onclick="dismissDuplicate()" class="btn btn-ghost" style="font-size:11px;padding:5px 12px;">
+            새 환자로 등록
+          </button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <!-- 차트번호: 자동생성 or 직접입력 -->
+        <div class="form-field full">
+          <div class="form-label" style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="a-ko">차트번호</span><span class="a-cn">病历号</span>
+            <span style="font-size:10px;color:var(--text-3);font-weight:400;">
+              비워두면 자동 생성 (OARO-연도-순번)
+            </span>
+          </div>
+          <input class="form-input" id="p-chart" placeholder="비워두면 자동 생성"
+            style="font-family:'Courier New',monospace;letter-spacing:1px;">
+        </div>
+
+        <div class="form-field full">
+          <div class="form-label"><span class="a-ko">고객명 *</span><span class="a-cn">姓名 *</span></div>
+          <input class="form-input" id="p-name" placeholder="홍길동 / HONG GILDONG"
+            oninput="checkDuplicate(this.value)">
+        </div>
+
+        <div class="form-field full">
+          <div class="form-label">
+            <span class="a-ko">위챗 ID <span style="font-weight:400;color:var(--text-3);">(선택)</span></span>
+            <span class="a-cn">微信号 <span style="font-weight:400;color:var(--text-3);">(选填)</span></span>
+          </div>
+          <input class="form-input" id="p-wechat" placeholder="wxid_abc1234567 또는 위챗 ID" autocomplete="off">
+        </div>
+
+        <div class="form-field">
+          <div class="form-label"><span class="a-ko">국적</span><span class="a-cn">国籍</span></div>
+          <select class="form-select" id="p-nation">
+            <option value="중국">🇨🇳 중국</option>
+            <option value="한국">🇰🇷 한국</option>
+            <option value="대만">대만</option>
+            <option value="미국">미국</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <div class="form-label"><span class="a-ko">내원 경로</span><span class="a-cn">来源渠道</span></div>
+          <select class="form-select" id="p-source">
+            <option value="샤오홍슈">📕 샤오홍슈</option>
+            <option value="인스타">📸 인스타</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+
+        <div class="form-field full">
+          <div class="form-label"><span class="a-ko">예약 일자</span><span class="a-cn">预约日期</span></div>
+          <input class="form-input" type="date" id="p-reserve-date">
+        </div>
+
+        <div class="form-field full">
+          <div class="form-label"><span class="a-ko">메모</span><span class="a-cn">备注</span></div>
+          <textarea class="form-textarea" id="p-memo" placeholder="특이사항, 알러지 등" style="min-height:56px;"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('patient-modal')"><span class="a-ko">취소</span><span class="a-cn">取消</span></button>
+      <button class="btn btn-primary" onclick="savePatient()">✦ <span class="a-ko">등록</span><span class="a-cn">登记</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 내원 상세 편집 모달 -->
+<div class="modal-overlay" id="visit-detail-modal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <div class="modal-title" id="vd-title"><span class="a-ko">내원 정보 입력</span><span class="a-cn">就诊信息录入</span></div>
+      <button class="modal-close" onclick="closeModal('visit-detail-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="vd-chart-info" style="font-size:12px;color:var(--text-3);margin-bottom:16px;padding:10px 12px;background:var(--bg);border-radius:8px;"></div>
+      <div class="form-grid">
+        <div class="form-field">
+          <div class="form-label">내원 상황</div>
+          <select class="form-select" id="vd-status">
+            <option value="예약">예약</option>
+            <option value="내원완료">내원완료</option>
+            <option value="부도">부도</option>
+            <option value="예약취소">예약취소</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <div class="form-label">담당의</div>
+          <select class="form-select" id="vd-doctor">
+            <option value="">선택 안함</option>
+            <option value="조민결">조민결 원장</option>
+            <option value="이미영">이미영 원장</option>
+            <option value="박은정">박은정 원장</option>
+            <option value="이예림">이예림 원장</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <div class="form-label">시술 금액 (원)</div>
+          <input class="form-input" type="number" id="vd-amount" placeholder="0">
+        </div>
+        <div class="form-field">
+          <div class="form-label">피드백 상황</div>
+          <select class="form-select" id="vd-feedback">
+            <option value="">해당없음</option>
+            <option value="피드백 해야함">피드백 해야함</option>
+            <option value="피드백완료">피드백완료</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <div class="form-label">시술 내용 (쉼표 구분)</div>
+          <input class="form-input" id="vd-treatments" placeholder="울쎄라, 리쥬란힐러, 보톡스">
+        </div>
+        <div class="form-field full">
+          <div class="form-label">메모</div>
+          <textarea class="form-textarea" id="vd-memo" placeholder="특이사항, 세부 내용 등"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('visit-detail-modal')"><span class="a-ko">취소</span><span class="a-cn">取消</span></button>
+      <button class="btn btn-primary" onclick="saveVisitDetail()">✦ <span class="a-ko">저장</span><span class="a-cn">保存</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 내원 등록 모달 -->
+<div class="modal-overlay" id="visit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="visit-modal-title">내원 기록 등록</div>
+      <button class="modal-close" onclick="closeModal('visit-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field">
+          <div class="form-label">차트번호 *</div>
+          <input class="form-input" id="v-chart" placeholder="OARO-2026-001">
+        </div>
+        <div class="form-field">
+          <div class="form-label">내원일자 *</div>
+          <input class="form-input" type="date" id="v-date">
+        </div>
+        <div class="form-field">
+          <div class="form-label">내원 상황</div>
+          <select class="form-select" id="v-status">
+            <option value="내원완료">내원완료</option>
+            <option value="예약">예약</option>
+            <option value="부도">부도</option>
+            <option value="예약취소">예약취소</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <div class="form-label">담당의</div>
+          <select class="form-select" id="v-doctor">
+            <option value="조민결">조민결 원장</option>
+            <option value="이미영">이미영 원장</option>
+            <option value="박은정">박은정 원장</option>
+            <option value="이예림">이예림 원장</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <div class="form-label">시술 금액 (원)</div>
+          <input class="form-input" type="number" id="v-amount" placeholder="0">
+        </div>
+        <div class="form-field">
+          <div class="form-label">피드백 상황</div>
+          <select class="form-select" id="v-feedback">
+            <option value="">미해당</option>
+            <option value="피드백 해야함">피드백 해야함</option>
+            <option value="피드백완료">피드백완료</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <div class="form-label">권장 재방문일</div>
+          <input class="form-input" type="date" id="v-next-date">
+        </div>
+        <div class="form-field">
+          <div class="form-label">내원경로</div>
+          <select class="form-select" id="v-vsource">
+            <option value="샤오홍슈">샤오홍슈</option>
+            <option value="인스타">인스타</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <div class="form-label">시술 내용 (쉼표 구분)</div>
+          <input class="form-input" id="v-treatments" placeholder="울쎄라, 리쥬란힐러, 사각턱 보톡스">
+        </div>
+        <div class="form-field full">
+          <div class="form-label">메모</div>
+          <textarea class="form-textarea" id="v-memo" placeholder="특이사항, 세부 시술 내용 등"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('visit-modal')"><span class="a-ko">취소</span><span class="a-cn">取消</span></button>
+      <button class="btn btn-primary" onclick="saveVisit()">✦ <span class="a-ko">저장</span><span class="a-cn">保存</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 사이드바 -->
+<aside class="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo">MediBridge</div>
+    <div class="sb-sub"><span class="a-ko">OARO 피부과 관리자</span><span class="a-cn">OARO皮肤科管理员</span></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section"><span class="a-ko">대시보드</span><span class="a-cn">仪表板</span></div>
+    <div class="sb-item active" onclick="goto('dashboard',this)"><span class="sb-icon">📊</span><span class="sb-label"><span class="a-ko">전체 현황</span><span class="a-cn">总览</span></span></div>
+
+    <div class="sb-section"><span class="a-ko">환자 관리</span><span class="a-cn">患者管理</span></div>
+    <div class="sb-item" onclick="goto('patients',this)"><span class="sb-icon">👤</span><span class="sb-label"><span class="a-ko">환자 목록</span><span class="a-cn">患者列表</span></span></div>
+    <div class="sb-item" onclick="goto('visits',this)"><span class="sb-icon">📋</span><span class="sb-label"><span class="a-ko">내원 기록</span><span class="a-cn">就诊记录</span></span></div>
+    <div class="sb-item" onclick="goto('reservations',this)"><span class="sb-icon">📅</span><span class="sb-label"><span class="a-ko">예약 현황</span><span class="a-cn">预约状态</span></span></div>
+
+    <div class="sb-section"><span class="a-ko">리포트</span><span class="a-cn">报告</span></div>
+    <div class="sb-item" onclick="goto('feedback',this)">
+      <span class="sb-icon">📝</span><span class="sb-label"><span class="a-ko">피드백 관리</span><span class="a-cn">反馈管理</span></span>
+      <span class="sb-badge" id="badge-feedback">-</span>
+    </div>
+    <div class="sb-item" onclick="openReportWriterNew()">
+      <span class="sb-icon">✨</span><span class="sb-label"><span class="a-ko">리포트 작성기</span><span class="a-cn">报告编写器</span></span>
+    </div>
+
+    <div class="sb-section"><span class="a-ko">케어</span><span class="a-cn">护理</span></div>
+    <div class="sb-item" onclick="goto('care',this)">
+      <span class="sb-icon">⏰</span><span class="sb-label"><span class="a-ko">시술 주기 알림</span><span class="a-cn">疗程周期提醒</span></span>
+      <span class="sb-badge" id="badge-care">-</span>
+    </div>
+
+    <div class="sb-section"><span class="a-ko">통계</span><span class="a-cn">统计</span></div>
+    <div class="sb-item" onclick="goto('stats',this)"><span class="sb-icon">💰</span><span class="sb-label"><span class="a-ko">매출 통계</span><span class="a-cn">销售统计</span></span></div>
+    <div class="sb-item" onclick="goto('sources',this)"><span class="sb-icon">🌐</span><span class="sb-label"><span class="a-ko">유입 경로</span><span class="a-cn">来源渠道</span></span></div>
+
+    <div class="sb-section"><span class="a-ko">설정</span><span class="a-cn">设置</span></div>
+    <div class="sb-item" onclick="openChangePassword()"><span class="sb-icon">🔑</span><span class="sb-label"><span class="a-ko">비밀번호 변경</span><span class="a-cn">修改密码</span></span></div>
+    <div class="sb-item" onclick="doLogout()"><span class="sb-icon">🚪</span><span class="sb-label"><span class="a-ko">로그아웃</span><span class="a-cn">退出登录</span></span></div>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-user" id="sb-username"><span class="a-ko">관리자</span><span class="a-cn">管理员</span></div>
+    <div style="font-size:10px;color:var(--text-3);margin-top:3px;" id="sb-db-status">● <span id="sb-db-status-txt">연결 중...</span></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">전체 현황</div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" id="btn-add-patient" onclick="openPatientModal()" style="display:none;">
+        <span class="a-ko">+ 환자 등록</span><span class="a-cn">+ 添加患者</span>
+      </button>
+      <button class="btn btn-primary" id="btn-add-visit" onclick="openVisitModal()" style="display:none;">
+        <span class="a-ko">+ 내원 등록</span><span class="a-cn">+ 添加就诊</span>
+      </button>
+      <div class="lang-switch-bar">
+        <button class="lang-switch-btn active" onclick="setAdminLang('ko')">KO</button>
+        <button class="lang-switch-btn" onclick="setAdminLang('cn')">中</button>
+      </div>
+      <button class="btn btn-ghost" onclick="goto(currentPage)">↻</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════
+// 상태
+// ═══════════════════════════════════════════════════
+let SB = null, demoMode = true, currentPage = 'dashboard';
+let editPid = null, editVid = null;
+
+// 데모 데이터
+const D = {
+  stats:{total_patients:0,total_revenue:0,completed:0,reserved:0,no_show:0,feedback_pending:0,care_due:0,retention_pct:0},
+  patients:[],visits:[],reservations:[],feedback:[],care:[],
+  monthly:[],doctors:[],sources:[]
+};
+
+// ═══════════════════════════════════════════════════
+// ★ Supabase 연결 정보 - 여기에 입력하세요 ★
+// ═══════════════════════════════════════════════════
+const SUPABASE_URL = 'https://nbpijsjtkgkapvefibyh.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5icGlqc2p0a2drYXB2ZWZpYnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1ODE5ODIsImV4cCI6MjA5MzE1Nzk4Mn0.MhJmztryUxwUbi5rxwZ-8PFp4obDgANxfZ8KvYnhy0E';
+
+// ═══════════════════════════════════════════════════
+// 초기화
+// ═══════════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  document.getElementById('v-date').value = today();
+  // 1순위: 파일에 직접 입력된 값
+  if(SUPABASE_URL && SUPABASE_KEY){
+    connectSB(SUPABASE_URL, SUPABASE_KEY);
+  } else {
+    // 2순위: 이전에 UI에서 저장한 값
+    const url=localStorage.getItem('sb_url'), key=localStorage.getItem('sb_key');
+    if(url&&key) connectSB(url,key);
+  }
+});
+
+function today(){return new Date().toISOString().slice(0,10);}
+
+function connectSB(url,key){
+  try{
+    SB = window.supabase.createClient(url,key);
+    demoMode=false;
+    document.getElementById('sb-db-status').innerHTML='● <span style="color:var(--green)">● Supabase 연결됨</span>';
+  }catch(e){demoMode=true;}
+}
+
+// ═══════════════════════════════════════════════════
+// 로그인 / 로그아웃
+// ═══════════════════════════════════════════════════
+function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-err');
+  if(!u||!p){err.textContent='아이디와 비밀번호를 입력해 주세요';return;}
+
+  if(SB){
+    loginWithSupabase(u,p,err);
+  } else {
+    err.textContent='Supabase 연결 중입니다. 잠시 후 다시 시도해 주세요.';
+    setTimeout(()=>{
+      if(SB) loginWithSupabase(u,p,err);
+      else err.textContent='서버 연결 실패. 페이지를 새로고침 해주세요.';
+    }, 1000);
+  }
+}
+
+async function loginWithSupabase(u,p,err){
+  err.textContent='';
+  const btn=document.querySelector('.login-btn');
+  if(btn){btn.disabled=true;btn.innerHTML='확인 중...';}
+
+  try{
+    const{data,error}=await SB.from('admin_users')
+      .select('*')
+      .eq('username',u)
+      .eq('is_active',true)
+      .single();
+
+    if(error){
+      if(error.code==='PGRST116'){
+        err.textContent='존재하지 않는 계정입니다';
+      } else if(error.code==='42501'){
+        err.textContent='권한 오류: admin_users RLS 확인 필요 (medibridge_admin_rls.sql 재실행)';
+      } else {
+        err.textContent='오류: '+(error.message||error.code||'알 수 없는 오류');
+      }
+      return;
+    }
+
+    if(!data){
+      err.textContent='존재하지 않는 계정입니다';
+      return;
+    }
+
+    if(data.password_hash !== p){
+      err.textContent='비밀번호가 올바르지 않습니다';
+      return;
+    }
+
+    loginSuccess(data);
+
+  }catch(e){
+    err.textContent='로그인 오류: '+(e.message||'네트워크를 확인해 주세요');
+    console.error('로그인 오류:', e);
+  } finally {
+    if(btn){btn.disabled=false;btn.innerHTML='✦ <span class="a-ko">로그인</span><span class="a-cn">登录</span>';}
+  }
+}
+
+function loginSuccess(user){
+  currentUser = user;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('sb-username').textContent=user.display_name||user.username;
+  // 기본 비밀번호로 로그인 시 변경 안내
+  if (user.password_hash === 'admin1234' || user.password_hash === 'admin') {
+    setTimeout(() => {
+      if (confirm('⚠️ 기본 비밀번호를 사용 중입니다.\n보안을 위해 지금 바로 변경하시겠습니까?')) {
+        openChangePassword();
+      }
+    }, 800);
+  }
+  goto('dashboard');
+}
+
+function doLogout(){
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-err').textContent='';
+}
+
+// ═══════════════════════════════════════════════════
+// 페이지 이동
+// ═══════════════════════════════════════════════════
+const TITLES={
+  ko:{dashboard:'전체 현황',patients:'환자 목록',visits:'내원 기록',reservations:'예약 현황',feedback:'피드백 관리',care:'시술 주기 알림',stats:'매출 통계',sources:'유입 경로 분석'},
+  cn:{dashboard:'总览',patients:'患者列表',visits:'就诊记录',reservations:'预约状态',feedback:'反馈管理',care:'疗程周期提醒',stats:'销售统计',sources:'来源渠道分析'}
+};
+let adminLang = 'ko';
+
+function setAdminLang(lang) {
+  adminLang = lang;
+  document.body.classList.toggle('admin-lang-ko', lang==='ko');
+  document.body.classList.toggle('admin-lang-cn', lang==='cn');
+  document.querySelectorAll('.lang-switch-btn').forEach((b,i)=>
+    b.classList.toggle('active', (i===0&&lang==='ko')||(i===1&&lang==='cn')));
+  // 현재 페이지 타이틀 업데이트
+  const t = TITLES[lang]?.[currentPage];
+  if(t) document.getElementById('page-title').textContent = t;
+  // 새로고침하여 언어 반영
+  goto(currentPage);
+}
+
+function goto(page,el){
+  currentPage=page;
+  document.getElementById('page-title').textContent=(TITLES[adminLang]||TITLES.ko)[page]||page;
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.getElementById('btn-add-patient').style.display=page==='patients'?'':'none';
+  document.getElementById('btn-add-visit').style.display=page==='visits'?'':'none';
+  renderPage(page);
+}
+
+async function renderPage(page){
+  const c=document.getElementById('content');
+  c.innerHTML='<div class="loading"><div class="spinner"></div>로딩 중...</div>';
+  await delay(100);
+  const renders={dashboard:renderDashboard,patients:renderPatients,visits:renderVisits,reservations:renderReservations,feedback:renderFeedback,care:renderCare,stats:renderStats,sources:renderSources};
+  c.innerHTML=await (renders[page]||(() => '<div class="empty">페이지 없음</div>'))();
+}
+
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ═══════════════════════════════════════════════════
+// DB 조회
+// ═══════════════════════════════════════════════════
+async function q(table,opts={}){
+  if(demoMode) return D[table]||[];
+  try{
+    let r=SB.from(table).select(opts.select||'*');
+    if(opts.eq) r=r.eq(...opts.eq);
+    if(opts.order) r=r.order(...opts.order);
+    if(opts.limit) r=r.limit(opts.limit);
+    const{data,error}=await r;
+    if(error) throw error;
+    return data||[];
+  }catch(e){console.error(e);return[];}
+}
+
+async function loadStats(){
+  if(demoMode) return D.stats;
+  try{
+    const[ret,fb,cs,vis]=await Promise.all([
+      SB.from('v_retention').select('*').single(),
+      SB.from('visits').select('*',{count:'exact',head:true}).eq('feedback_status','피드백 해야함'),
+      SB.from('v_care_due_soon').select('*',{count:'exact',head:true}),
+      SB.from('visits').select('status').in('status',['내원완료','예약','부도','예약취소']),
+    ]);
+    const vd=vis.data||[];
+    return{
+      total_patients:ret.data?.total_patients||0,
+      total_revenue:ret.data?.total_revenue||0,
+      retention_pct:ret.data?.retention_pct||0,
+      completed:vd.filter(v=>v.status==='내원완료').length,
+      reserved:vd.filter(v=>v.status==='예약').length,
+      no_show:vd.filter(v=>v.status==='부도').length,
+      feedback_pending:fb.count||0,
+      care_due:cs.count||0,
+    };
+  }catch(e){return D.stats;}
+}
+
+// ═══════════════════════════════════════════════════
+// 렌더링
+// ═══════════════════════════════════════════════════
+async function renderDashboard(){
+  const s=await loadStats();
+  const rv=await q('v_feedback_summary',{order:['visit_date',{ascending:false}],limit:6});
+  const care=await q('v_care_due_soon',{limit:5});
+  document.getElementById('badge-feedback').textContent=s.feedback_pending||0;
+  document.getElementById('badge-care').textContent=s.care_due||0;
+
+  const recentRows=(rv.length?rv:D.visits).slice(0,5).map(v=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;font-size:11px;color:var(--pink);">${v.chart_number}</td>
+      <td style="font-weight:500;">${v.name||''}</td>
+      <td>${nb(v.nationality)}</td>
+      <td>${v.visit_date||''}</td>
+      <td>${sb(v.status)}</td>
+      <td style="text-align:right;color:var(--pink);font-weight:600;">${money(v.amount)}</td>
+      <td>${v.doctor||'-'}</td>
+      <td>${fb(v.feedback_status)}</td>
+    </tr>`).join('');
+
+  const careRows=(care.length?care:D.care).slice(0,4).map(c=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;font-size:11px;">${c.chart_number}</td>
+      <td style="font-weight:500;">${c.patient_name||c.name||''}</td>
+      <td>${nb(c.nationality)}</td>
+      <td>${c.treatment_name}</td>
+      <td>${c.next_date||''}</td>
+      <td><span class="badge ${c.days_remaining<=14?'badge-red':'badge-orange'}">${c.days_remaining}일 후</span></td>
+    </tr>`).join('');
+
+  return `
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">총 환자</div><div class="kpi-value gold">${num(s.total_patients)}</div><div class="kpi-sub">누적 등록</div></div>
+    <div class="kpi"><div class="kpi-label">총 매출</div><div class="kpi-value gold">${money(s.total_revenue)}</div><div class="kpi-sub">내원완료 기준</div></div>
+    <div class="kpi"><div class="kpi-label">내원완료</div><div class="kpi-value green">${num(s.completed)}</div><div class="kpi-sub">예약 ${num(s.reserved)}건</div></div>
+    <div class="kpi"><div class="kpi-label">재진율</div><div class="kpi-value gold">${s.retention_pct}%</div><div class="kpi-sub">2회 이상 내원</div></div>
+    <div class="kpi"><div class="kpi-label">피드백 미완료</div><div class="kpi-value red">${num(s.feedback_pending)}</div><div class="kpi-sub">리포트 미발송</div></div>
+    <div class="kpi"><div class="kpi-label">시술주기 도래</div><div class="kpi-value orange">${num(s.care_due)}</div><div class="kpi-sub">45일 이내</div></div>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-title">최근 내원 기록</div><button class="btn btn-ghost" style="font-size:10px;" onclick="goto('visits')">전체 →</button></div>
+    <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>내원일</th><th>상황</th><th style="text-align:right">금액</th><th>담당의</th><th>피드백</th></tr></thead>
+    <tbody>${recentRows||'<tr><td colspan="8" class="empty">내원 기록 없음</td></tr>'}</tbody></table>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-title">⏰ 시술 주기 도래</div><button class="btn btn-ghost" style="font-size:10px;" onclick="goto('care')">전체 →</button></div>
+    <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>시술명</th><th>권장 재방문일</th><th>남은 기간</th></tr></thead>
+    <tbody>${careRows||'<tr><td colspan="6" class="empty">도래 건 없음</td></tr>'}</tbody></table>
+  </div>`;
+}
+
+async function renderPatients(){
+  let patients = [], allVisits = [];
+
+  if(!demoMode && SB){
+    try{
+      const [pr, vr] = await Promise.all([
+        SB.from('patients').select('*').order('created_at',{ascending:false}),
+        SB.from('visits').select('*').order('visit_date',{ascending:false}),
+      ]);
+      patients  = pr.data || [];
+      allVisits = vr.data || [];
+    }catch(e){ patients=D.patients; allVisits=D.visits; }
+  } else {
+    patients=D.patients; allVisits=D.visits;
+  }
+
+  // 환자별 내원기록 그룹핑
+  const visitsByChart = {};
+  allVisits.forEach(v => {
+    if(!visitsByChart[v.chart_number]) visitsByChart[v.chart_number]=[];
+    visitsByChart[v.chart_number].push(v);
+  });
+
+  // 통계
+  const completedVisits = allVisits.filter(v=>v.status==='내원완료');
+  const totalRevenue    = completedVisits.reduce((a,v)=>a+(v.amount||0),0);
+  const revisitCount    = patients.filter(p=>(visitsByChart[p.chart_number]||[]).filter(v=>v.status==='내원완료').length>=2).length;
+  const retentionPct    = patients.length ? Math.round(revisitCount/patients.length*100) : 0;
+
+  // 상태/경로 토글 옵션
+  const STATUS_OPTS = ['예약','내원완료','부도','예약취소'];
+  const SOURCE_OPTS = ['샤오홍슈','인스타','기타'];
+  const DOCTOR_OPTS = ['','조민결','이미영','박은정','이예림'];
+
+  const rows = patients.map(p => {
+    const visits = visitsByChart[p.chart_number] || [];
+    const completed = visits.filter(v=>v.status==='내원완료');
+    const isRevisit = completed.length >= 2;
+    const totalAmt  = completed.reduce((a,v)=>a+(v.amount||0),0);
+    const latest    = visits[0] || {};
+
+    // 환자 요약 행
+    const summaryRow = `
+    <tr class="patient-row" onclick="toggleVisits('${p.chart_number}')" style="cursor:pointer;">
+      <td style="padding:10px 16px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="arr-${p.chart_number}" style="color:var(--text-3);font-size:10px;transition:transform .2s;flex-shrink:0;">▶</span>
+          <div>
+            <div style="font-family:'Courier New',monospace;font-size:10px;color:var(--pink);font-weight:600;">${p.chart_number}</div>
+            <div style="font-weight:700;font-size:13px;">${p.name}</div>
+          </div>
+        </div>
+      </td>
+      <td>${nb(p.nationality)}</td>
+      <td>
+        <!-- 내원경로 인라인 토글 -->
+        <select class="inline-select" onchange="updatePatientSource('${p.chart_number}',this.value)" onclick="event.stopPropagation()">
+          ${SOURCE_OPTS.map(s=>`<option value="${s}" ${p.source===s?'selected':''}>${s==='샤오홍슈'?'📕 샤오홍슈':s==='인스타'?'📸 인스타':'기타'}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <span class="badge ${isRevisit?'badge-green':'badge-gray'}">${completed.length}회 내원</span>
+        ${isRevisit?'<span class="badge badge-gold" style="margin-left:3px;">재진</span>':''}
+      </td>
+      <td style="text-align:right;font-weight:700;color:var(--pink);">${totalAmt?totalAmt.toLocaleString()+'원':'-'}</td>
+      <td style="font-size:11px;color:var(--text-2);">${latest.visit_date||'-'}</td>
+      <td style="white-space:nowrap;" onclick="event.stopPropagation()">
+        <button class="btn btn-primary" style="font-size:10px;padding:4px 8px;" onclick="addNewVisit('${p.chart_number}','${p.name}')">+ 내원</button>
+        <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px;margin-left:2px;" onclick="editPatient('${p.chart_number}')">수정</button>
+        ${p.wechat_id ? `<button class="btn" style="font-size:10px;padding:4px 8px;margin-left:2px;background:#1AAD19;border-color:#1AAD19;color:#fff;" onclick="event.stopPropagation();contactWechat('${p.wechat_id}','${p.name}')" title="위챗 ID: ${p.wechat_id}">💬 <span class="a-ko">위챗</span><span class="a-cn">微信</span></button>` : ''}
+        <button class="btn btn-green" style="font-size:10px;padding:4px 9px;margin-left:2px;" onclick="issuePortalCode('${p.chart_number}','${p.name}')">📨 <span class="a-ko">리포트 전송</span><span class="a-cn">发送报告</span></button>
+        <button class="btn btn-danger" style="font-size:10px;padding:4px 8px;margin-left:2px;background:#FEF0EE;border-color:rgba(232,87,74,0.3);color:var(--red);" onclick="deletePatient('${p.chart_number}','${p.name}',${visits.length})">🗑️</button>
+      </td>
+    </tr>`;
+
+    // 내원기록 상세 행들
+    const visitDetailRows = visits.length ? visits.map(v => {
+      const fb = v.feedback_status;
+      let fbCell;
+      if(fb==='피드백완료') fbCell=`
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <span class="badge badge-green" style="font-size:9px;">✅ 공개완료</span>
+          <button class="btn btn-ghost" style="font-size:9px;padding:2px 7px;"
+            onclick="openReportWriter('${p.chart_number}','${v.id||''}')">✏️ 수정</button>
+        </div>`;
+      else if(fb==='피드백 해야함') fbCell=`
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <button class="btn btn-primary" style="font-size:9px;padding:2px 7px;"
+            onclick="checkReport('${p.chart_number}','${v.id||''}')">📤 공개</button>
+          <button class="btn btn-ghost" style="font-size:9px;padding:2px 7px;"
+            onclick="openReportWriter('${p.chart_number}','${v.id||''}')">✏️ 수정</button>
+        </div>`;
+      else fbCell=`<button class="btn btn-ghost" style="font-size:9px;padding:2px 7px;"
+          onclick="openReportWriter('${p.chart_number}','${v.id||''}')">✏️ 작성</button>`;
+
+      return `
+      <tr class="vr-${p.chart_number}" style="display:none;background:linear-gradient(to right,#FFF5F8,#FAFBFF);">
+        <td style="padding:8px 16px 8px 44px;" colspan="2">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="width:6px;height:6px;border-radius:50%;background:var(--pink);flex-shrink:0;"></span>
+            <b style="font-size:12px;">${v.visit_date||'날짜미상'}</b>
+            <!-- 내원상황 인라인 토글 -->
+            <select class="inline-select" onchange="updateVisitStatus('${v.id}','${p.chart_number}',this.value)">
+              ${STATUS_OPTS.map(s=>`<option value="${s}" ${v.status===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">
+            ${(v.treatments||[]).map(t=>`<span class="badge badge-gold" style="font-size:10px;">${t}</span>`).join('')||'<span style="font-size:11px;color:var(--text-3);">시술 미입력</span>'}
+          </div>
+        </td>
+        <td style="vertical-align:middle;">
+          <!-- 담당의 인라인 토글 -->
+          <select class="inline-select" onchange="updateVisitDoctor('${v.id}','${p.chart_number}',this.value)">
+            ${DOCTOR_OPTS.map(d=>`<option value="${d}" ${v.doctor===d?'selected':''}>${d||'담당의 선택'}</option>`).join('')}
+          </select>
+        </td>
+        <td colspan="2" style="vertical-align:middle;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input type="number" value="${v.amount||''}" placeholder="금액"
+              style="width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text);"
+              onblur="updateVisitAmount('${v.id}','${p.chart_number}',this.value)"
+              onkeydown="if(event.key==='Enter')this.blur()">
+            <span style="font-size:10px;color:var(--text-3);">원</span>
+          </div>
+        </td>
+        <td style="vertical-align:middle;">${fbCell}</td>
+        <td style="vertical-align:middle;">
+          <button class="btn btn-ghost" style="font-size:10px;padding:3px 7px;" onclick="editVisitDetail('${v.id}','${p.chart_number}','${p.name}')">✏️ 상세</button>
+          <button class="btn btn-primary" style="font-size:10px;padding:3px 7px;margin-left:3px;" onclick="issueDocLink('${p.chart_number}','${v.id||''}','${(v.doctor||'').replace(/'/g,'')}','${p.name}')">🔗 링크</button>
+        </td>
+      </tr>`;
+    }).join('') : `
+      <tr class="vr-${p.chart_number}" style="display:none;background:#FAFBFF;">
+        <td colspan="7" style="padding:14px 44px;font-size:12px;color:var(--text-3);">
+          내원 기록 없음 ·
+          <span style="color:var(--pink);cursor:pointer;font-weight:600;" onclick="addNewVisit('${p.chart_number}','${p.name}')">+ 첫 내원 등록</span>
+        </td>
+      </tr>`;
+
+    return summaryRow + visitDetailRows;
+  }).join('');
+
+  return `
+  <!-- KPI -->
+  <div class="kpi-grid" style="margin-bottom:16px;">
+    <div class="kpi"><div class="kpi-label"><span class="a-ko">총 환자</span><span class="a-cn">总患者</span></div><div class="kpi-value gold">${patients.length}</div><div class="kpi-sub"><span class="a-ko">누적 등록</span><span class="a-cn">累计登记</span></div></div>
+    <div class="kpi"><div class="kpi-label"><span class="a-ko">재진 환자</span><span class="a-cn">复诊患者</span></div><div class="kpi-value green">${revisitCount}</div><div class="kpi-sub"><span class="a-ko">2회 이상</span><span class="a-cn">2次以上</span></div></div>
+    <div class="kpi"><div class="kpi-label"><span class="a-ko">재진율</span><span class="a-cn">复诊率</span></div><div class="kpi-value gold">${retentionPct}%</div><div class="kpi-sub"><span class="a-ko">재방문 비율</span><span class="a-cn">复诊比率</span></div></div>
+    <div class="kpi"><div class="kpi-label"><span class="a-ko">총 내원</span><span class="a-cn">总就诊</span></div><div class="kpi-value gold">${completedVisits.length}</div><div class="kpi-sub"><span class="a-ko">내원완료</span><span class="a-cn">就诊完成</span></div></div>
+    <div class="kpi"><div class="kpi-label"><span class="a-ko">누적 매출</span><span class="a-cn">累计销售额</span></div><div class="kpi-value gold">${totalRevenue?(totalRevenue/10000).toFixed(0)+'만원':'-'}</div></div>
+  </div>
+
+  <div class="section">
+    <div class="search-bar">
+      <input class="search-input" id="pt-search" placeholder="🔍  차트번호 · 이름 검색..." oninput="filterPT(this.value)">
+      <select class="form-select" style="width:90px;" onchange="filterPT(document.getElementById('pt-search').value)">
+        <option value="">전체</option><option value="중국">중국</option><option value="한국">한국</option>
+      </select>
+      <select class="form-select" style="width:90px;" id="pt-revisit-filter" onchange="filterPT(document.getElementById('pt-search').value)">
+        <option value="">전체</option><option value="재진">재진만</option><option value="신환">신환만</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto;">
+    <table class="data-table" id="pt">
+      <thead><tr>
+        <th><span class="a-ko">환자 정보</span><span class="a-cn">患者信息</span></th>
+        <th><span class="a-ko">국적</span><span class="a-cn">国籍</span></th>
+        <th><span class="a-ko">내원경로 ▾</span><span class="a-cn">来源 ▾</span></th>
+        <th><span class="a-ko">내원 현황</span><span class="a-cn">就诊状态</span></th>
+        <th style="text-align:right;"><span class="a-ko">누적 금액</span><span class="a-cn">累计金额</span></th>
+        <th><span class="a-ko">최근 내원일</span><span class="a-cn">最近就诊日</span></th>
+        <th><span class="a-ko">작업</span><span class="a-cn">操作</span></th>
+      </tr></thead>
+      <tbody id="pt-body">${rows||'<tr><td colspan="7" class="empty">등록된 환자 없음</td></tr>'}</tbody>
+    </table>
+    </div>
+  </div>`;
+}
+
+// 아코디언 토글
+function toggleVisits(chart) {
+  const rows  = document.querySelectorAll(`.vr-${chart}`);
+  const arrow = document.getElementById(`arr-${chart}`);
+  const open  = rows[0]?.style.display !== 'none';
+  rows.forEach(r => r.style.display = open ? 'none' : '');
+  if(arrow) arrow.style.transform = open ? '' : 'rotate(90deg)';
+}
+
+// 필터
+function filterPT(q) {
+  q = (q||'').toLowerCase();
+  const rfil = document.getElementById('pt-revisit-filter')?.value || '';
+  document.querySelectorAll('#pt-body .patient-row').forEach(row => {
+    const txt = row.textContent.toLowerCase();
+    const isRevisit = row.textContent.includes('재진');
+    let show = txt.includes(q);
+    if(rfil==='재진' && !isRevisit) show=false;
+    if(rfil==='신환' &&  isRevisit) show=false;
+    row.style.display = show ? '' : 'none';
+    // 내원행도 접기
+    const chart = row.querySelector('[id^="arr-"]')?.id?.replace('arr-','');
+    if(chart){
+      document.querySelectorAll(`.vr-${chart}`).forEach(r=>r.style.display='none');
+      const a=document.getElementById(`arr-${chart}`);
+      if(a) a.style.transform='';
+    }
+  });
+}
+
+// 내원경로 인라인 업데이트
+async function updatePatientSource(chart, source) {
+  if(!SB) return;
+  await SB.from('patients').update({source}).eq('chart_number',chart);
+  showToast(`✅ ${chart} 내원경로 → ${source}`);
+}
+
+// 내원상황 인라인 업데이트
+async function updateVisitStatus(visitId, chart, status) {
+  if(!SB||!visitId) return;
+  await SB.from('visits').update({status}).eq('id',visitId);
+  showToast(`✅ ${chart} 내원상황 → ${status}`);
+}
+
+// 담당의 인라인 업데이트
+async function updateVisitDoctor(visitId, chart, doctor) {
+  if(!SB||!visitId) return;
+  await SB.from('visits').update({doctor}).eq('id',visitId);
+  showToast(`✅ ${chart} 담당의 → ${doctor||'미지정'}`);
+}
+
+// 금액 인라인 업데이트
+async function updateVisitAmount(visitId, chart, amount) {
+  if(!SB||!visitId) return;
+  const amt = parseInt(amount)||0;
+  await SB.from('visits').update({amount:amt}).eq('id',visitId);
+  showToast(`✅ ${chart} 금액 → ${amt.toLocaleString()}원`);
+}
+
+// 새 내원 추가
+function addNewVisit(chart, name) { openVisitModal(chart); }
+
+// 내원 상세 수정
+async function editVisitDetail(visitId, chart, name) {
+  editingVisitChart = chart;
+  editingVisitId    = visitId;
+  document.getElementById('vd-title').textContent = `${name} · 내원 정보 수정`;
+  document.getElementById('vd-chart-info').textContent = `차트번호: ${chart}`;
+  if(SB && visitId){
+    const{data}=await SB.from('visits').select('*').eq('id',visitId).single();
+    if(data){
+      document.getElementById('vd-status').value    = data.status    ||'내원완료';
+      document.getElementById('vd-doctor').value    = data.doctor    ||'';
+      document.getElementById('vd-amount').value    = data.amount    ||'';
+      document.getElementById('vd-feedback').value  = data.feedback_status||'';
+      document.getElementById('vd-treatments').value= (data.treatments||[]).join(', ');
+      document.getElementById('vd-memo').value      = data.memo      ||'';
+    }
+  }
+  openModal('visit-detail-modal');
+}
+
+async function renderVisits(){
+  const data=await q('v_feedback_summary',{order:['visit_date',{ascending:false}]});
+  const rows=(data.length?data:D.visits).map(v=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;font-size:11px;">${v.chart_number}</td>
+      <td style="font-weight:500;">${v.name||''}</td>
+      <td>${nb(v.nationality)}</td>
+      <td>${v.visit_date||''}</td>
+      <td>${sb(v.status)}</td>
+      <td style="text-align:right;color:var(--pink);font-weight:600;">${money(v.amount)}</td>
+      <td>${v.doctor||'-'}</td>
+      <td>${fb(v.feedback_status)}</td>
+      <td>${v.report_published?'<span class="badge badge-green">공개</span>':'<span class="badge badge-gray">미공개</span>'}</td>
+    </tr>`).join('');
+  return `
+  <div class="section">
+    <div class="search-bar">
+      <input class="search-input" placeholder="🔍  차트번호·이름·담당의 검색..." oninput="ft(this,'vt')">
+      <select class="form-select" style="width:120px;" onchange="ft(this,'vt')">
+        <option value="">전체 상황</option><option value="내원완료">내원완료</option><option value="예약">예약</option><option value="부도">부도</option><option value="예약취소">예약취소</option>
+      </select>
+    </div>
+    <table class="data-table" id="vt"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>내원일</th><th>상황</th><th style="text-align:right">금액</th><th>담당의</th><th>피드백</th><th>리포트</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="9" class="empty">내원 기록 없음</td></tr>'}</tbody></table>
+  </div>`;
+}
+
+async function renderReservations(){
+  const data=await q('v_upcoming_reservations');
+  const rows=(data.length?data:D.reservations).map(v=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;font-size:11px;">${v.chart_number}</td>
+      <td style="font-weight:500;">${v.name||''}</td>
+      <td>${nb(v.nationality)}</td>
+      <td>${srcbadge(v.source)}</td>
+      <td>${v.visit_date}</td>
+      <td>${v.doctor||'-'}</td>
+      <td><span class="badge ${v.days_until<=3?'badge-red':v.days_until<=7?'badge-orange':'badge-blue'}">${v.days_until}일 후</span></td>
+    </tr>`).join('');
+  return `
+  <div class="section">
+    <div class="section-header"><div class="section-title">예약 현황 (오늘 이후)</div><div style="font-size:11px;color:var(--text-3);">총 ${data.length||D.reservations.length}건</div></div>
+    <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>유입경로</th><th>예약일</th><th>담당의</th><th>D-Day</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="7" class="empty">예약 건 없음</td></tr>'}</tbody></table>
+  </div>`;
+}
+
+async function renderFeedback(){
+  const all=await q('v_feedback_summary',{order:['visit_date',{ascending:false}]});
+  const src=all.length?all:D.feedback;
+  const pending=src.filter(v=>v.feedback_status==='피드백 해야함');
+  const done=src.filter(v=>v.feedback_status==='피드백완료');
+
+  const mkRows=arr=>arr.map(v=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;font-size:11px;">${v.chart_number}</td>
+      <td style="font-weight:500;">${v.name||''}</td>
+      <td>${nb(v.nationality)}</td>
+      <td>${v.visit_date||''}</td>
+      <td>${v.doctor||'-'}</td>
+      <td style="text-align:right;color:var(--pink);">${money(v.amount)}</td>
+      <td>${fb(v.feedback_status)}</td>
+      <td>${v.report_published?'<span class="badge badge-green">공개됨</span>':'<span class="badge badge-gray">미공개</span>'}</td>
+      <td>
+        <button class="btn btn-primary" style="font-size:10px;padding:4px 10px;"
+          onclick="openReportWriter('${v.chart_number}','${v.visit_id||''}')">✏️ ${v.report_published?'수정':'작성'}</button>
+        ${!v.report_published?`<button class="btn btn-green" style="font-size:10px;padding:4px 10px;margin-left:4px;"
+          onclick="checkReport('${v.chart_number}','${v.visit_id||''}')">📤 공개</button>`:''}
+      </td>
+    </tr>`).join('');
+
+  return `
+  <div class="section">
+    <div class="tabs">
+      <div class="tab active" onclick="swTab(this,'fbp')">미완료 <span style="color:var(--red);">${pending.length}</span></div>
+      <div class="tab" onclick="swTab(this,'fbd')">완료 ${done.length}</div>
+    </div>
+    <div id="fbp">
+      <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>내원일</th><th>담당의</th><th style="text-align:right">금액</th><th>피드백</th><th>리포트</th><th>작업</th></tr></thead>
+      <tbody>${mkRows(pending)||'<tr><td colspan="9" class="empty">✅ 피드백 미완료 건 없음</td></tr>'}</tbody></table>
+    </div>
+    <div id="fbd" style="display:none;">
+      <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>내원일</th><th>담당의</th><th style="text-align:right">금액</th><th>피드백</th><th>리포트</th><th>작업</th></tr></thead>
+      <tbody>${mkRows(done)||'<tr><td colspan="9" class="empty">완료된 피드백 없음</td></tr>'}</tbody></table>
+    </div>
+  </div>`;
+}
+
+async function renderCare(){
+  const all=await q('v_care_due_soon');
+  const src=all.length?all:D.care;
+  const over=src.filter(c=>c.days_remaining<0);
+  const imm=src.filter(c=>c.days_remaining>=0&&c.days_remaining<=14);
+  const up=src.filter(c=>c.days_remaining>14);
+
+  const mkRows=arr=>arr.map(c=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;font-size:11px;">${c.chart_number}</td>
+      <td style="font-weight:500;">${c.patient_name||c.name||''}</td>
+      <td>${nb(c.nationality)}</td>
+      <td>${c.treatment_name}</td>
+      <td style="color:var(--text-3);">${c.treatment_cn||''}</td>
+      <td>${c.next_date||''}</td>
+      <td><span class="badge ${c.days_remaining<0?'badge-red':c.days_remaining<=14?'badge-orange':'badge-blue'}">${c.days_remaining<0?Math.abs(c.days_remaining)+'일 초과':c.days_remaining+'일 후'}</span></td>
+      <td><button class="btn btn-green" style="font-size:10px;padding:4px 10px;" onclick="sendNoti('${c.chart_number}','${c.treatment_name}')">알림 발송</button></td>
+    </tr>`).join('');
+
+  return `
+  ${over.length?`<div class="section" style="border-color:rgba(232,87,74,0.3);">
+    <div class="section-header"><div class="section-title" style="color:var(--red);">🔴 기간 초과 (${over.length}건)</div></div>
+    <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>시술명</th><th>중문명</th><th>권장일</th><th>경과</th><th>알림</th></tr></thead>
+    <tbody>${mkRows(over)}</tbody></table></div>`:''}
+  <div class="section">
+    <div class="section-header"><div class="section-title">⚡ 14일 이내 도래 (${imm.length}건)</div></div>
+    <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>시술명</th><th>중문명</th><th>권장일</th><th>남은 기간</th><th>알림</th></tr></thead>
+    <tbody>${mkRows(imm)||'<tr><td colspan="8" class="empty">14일 이내 도래 건 없음</td></tr>'}</tbody></table>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-title">📅 15~45일 예정 (${up.length}건)</div></div>
+    <table class="data-table"><thead><tr><th>차트번호</th><th>고객명</th><th>국적</th><th>시술명</th><th>중문명</th><th>권장일</th><th>남은 기간</th><th>알림</th></tr></thead>
+    <tbody>${mkRows(up)||'<tr><td colspan="8" class="empty">예정 건 없음</td></tr>'}</tbody></table>
+  </div>`;
+}
+
+async function renderStats(){
+  const monthly=await q('v_monthly_stats');
+  const doctors=await q('v_doctor_stats');
+  const ms=monthly.length?monthly:D.monthly;
+  const ds=doctors.length?doctors:D.doctors;
+  const maxR=Math.max(...ds.map(d=>d.total_revenue||0),1);
+
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <div class="section">
+      <div class="section-header"><div class="section-title">월별 매출</div></div>
+      <table class="data-table"><thead><tr><th>월</th><th>내원수</th><th style="text-align:right">총 매출</th><th style="text-align:right">평균</th><th>부도</th></tr></thead>
+      <tbody>${ms.map(m=>`<tr>
+        <td style="font-family:'Cinzel',serif;font-size:11px;">${m.month}</td>
+        <td>${m.visit_count}</td>
+        <td style="text-align:right;color:var(--pink);font-weight:600;">${money(m.total_revenue)}</td>
+        <td style="text-align:right;">${money(Math.round(m.total_revenue/Math.max(m.visit_count,1)))}</td>
+        <td><span class="badge ${m.no_show_count>2?'badge-red':'badge-gray'}">${m.no_show_count}건</span></td>
+      </tr>`).join('')||'<tr><td colspan="5" class="empty">데이터 없음</td></tr>'}</tbody></table>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">담당의별 매출</div></div>
+      <div style="padding:20px;">
+        ${ds.map(d=>`
+          <div class="stat-bar-wrap">
+            <div class="stat-bar-label">
+              <span class="stat-bar-name">${d.doctor} 원장 <span style="color:var(--text-3);font-size:10px;">(${d.visit_count}건)</span></span>
+              <span class="stat-bar-val">${money(d.total_revenue)}</span>
+            </div>
+            <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${(d.total_revenue/maxR*100).toFixed(1)}%"></div></div>
+            <div style="font-size:10px;color:var(--text-3);margin-top:4px;">피드백 완료 ${d.feedback_done||0} / 미완료 <span style="color:var(--red);">${d.feedback_pending||0}</span></div>
+          </div>`).join('')||'<div class="empty">데이터 없음</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function renderSources(){
+  const sources=await q('v_source_stats');
+  const nationData=await q('v_nationality_stats');
+  const ss=sources.length?sources:D.sources;
+  const maxC=Math.max(...ss.map(s=>s.patient_count||0),1);
+  const totalP=ss.reduce((a,s)=>a+(s.patient_count||0),0)||1;
+
+  return `
+  <div class="section">
+    <div class="section-header"><div class="section-title">유입 경로별</div></div>
+    <div style="padding:24px;">
+      ${ss.map(s=>`
+        <div class="stat-bar-wrap" style="margin-bottom:20px;">
+          <div class="stat-bar-label" style="margin-bottom:8px;">
+            <span class="stat-bar-name" style="font-size:13px;">${srcbadge(s.source)} ${s.source}</span>
+            <span class="stat-bar-val">${num(s.patient_count)}명</span>
+          </div>
+          <div class="stat-bar-bg" style="height:10px;"><div class="stat-bar-fill" style="width:${(s.patient_count/maxC*100).toFixed(1)}%"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--text-3);">
+            <span>전체의 ${(s.patient_count/totalP*100).toFixed(1)}%</span>
+            <span>총 매출 ${money(s.total_revenue)}</span>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-title">국적별 분포</div></div>
+    <div style="padding:20px;display:flex;gap:14px;flex-wrap:wrap;">
+      ${(nationData.length?nationData:[{nationality:'중국',patient_count:134,pct:78.4},{nationality:'한국',patient_count:34,pct:19.9},{nationality:'기타',patient_count:3,pct:1.7}]).map(n=>`
+        <div class="kpi" style="min-width:140px;flex:1;">
+          <div class="kpi-label">${nb(n.nationality)}</div>
+          <div class="kpi-value gold">${n.pct}%</div>
+          <div class="kpi-sub">${num(n.patient_count)}명</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// 환자 등록/수정
+// ═══════════════════════════════════════════════════
+// ── 중복 환자 감지 ──
+let duplicateCandidates = [];
+let duplicateTimer = null;
+
+async function checkDuplicate(name) {
+  clearTimeout(duplicateTimer);
+  document.getElementById('duplicate-warning').style.display = 'none';
+  duplicateCandidates = [];
+
+  if (!name || name.length < 2) return;
+  if (!SB) return;
+
+  duplicateTimer = setTimeout(async () => {
+    try {
+      const { data } = await SB.from('patients')
+        .select('id, chart_number, name, nationality, source')
+        .ilike('name', `%${name}%`);
+
+      if (data && data.length > 0) {
+        duplicateCandidates = data;
+        const listHtml = data.map(p => `
+          <div style="padding:6px 0;border-bottom:1px solid #FFE0B2;font-size:11px;">
+            <b style="color:#E65100;">${p.chart_number}</b> · ${p.name} · ${p.nationality}
+          </div>`).join('');
+        document.getElementById('duplicate-list').innerHTML = listHtml;
+        document.getElementById('duplicate-warning').style.display = 'block';
+      }
+    } catch(e) {}
+  }, 500);
+}
+
+function useExistingPatient() {
+  if (duplicateCandidates.length === 0) return;
+  const p = duplicateCandidates[0];
+  closeModal('patient-modal');
+  // 기존 환자에 내원 추가
+  openVisitModal(p.chart_number);
+  showToast(`✅ ${p.name} (${p.chart_number}) 환자에 내원 추가`);
+}
+
+function dismissDuplicate() {
+  document.getElementById('duplicate-warning').style.display = 'none';
+  duplicateCandidates = [];
+}
+
+function openPatientModal(data) {
+  editPid = data?.id || null;
+  const isEdit = !!data;
+
+  // 타이틀
+  const title = document.getElementById('patient-modal-title');
+  if (title) title.innerHTML = isEdit
+    ? '<span class="a-ko">환자 정보 수정</span><span class="a-cn">修改患者信息</span>'
+    : '<span class="a-ko">환자 신규 등록</span><span class="a-cn">新患者登记</span>';
+
+  document.getElementById('p-chart').value       = data?.chart_number || '';
+  document.getElementById('p-name').value        = data?.name         || '';
+  document.getElementById('p-wechat').value      = data?.wechat_id    || '';
+  document.getElementById('p-nation').value      = data?.nationality   || '중국';
+  document.getElementById('p-source').value      = data?.source        || '샤오홍슈';
+  document.getElementById('p-reserve-date').value= today();
+  document.getElementById('p-memo').value        = data?.memo          || '';
+  document.getElementById('duplicate-warning').style.display = 'none';
+  duplicateCandidates = [];
+
+  openModal('patient-modal');
+  setTimeout(() => document.getElementById('p-name').focus(), 100);
+}
+
+async function savePatient() {
+  const chartInput = document.getElementById('p-chart').value.trim().toUpperCase();
+  const name    = document.getElementById('p-name').value.trim();
+  const wechat  = document.getElementById('p-wechat').value.trim();
+  const nation  = document.getElementById('p-nation').value;
+  const source  = document.getElementById('p-source').value;
+  const resDate = document.getElementById('p-reserve-date').value;
+  const memo    = document.getElementById('p-memo').value.trim();
+
+  if (!name) { showToast('고객명을 입력해 주세요'); return; }
+
+  if (demoMode) {
+    showToast(`✅ [데모] ${name} 환자 ${editPid?'수정':'등록'} 완료`);
+    closeModal('patient-modal');
+    return;
+  }
+
+  try {
+    let chart = chartInput;
+
+    if (editPid) {
+      // ── 수정 모드 ──
+      const payload = { name, nationality: nation, source, memo, wechat_id: wechat || '' };
+      if (chart) payload.chart_number = chart;
+      const { error } = await SB.from('patients').update(payload).eq('id', editPid);
+      if (error) throw error;
+      showToast(`✅ ${name} 정보 수정 완료`);
+      closeModal('patient-modal');
+      if (currentPage === 'patients') goto('patients');
+      return;
+    }
+
+    // ── 신규 등록 ──
+    // 1. 동일 이름 환자 최종 확인
+    const { data: existing } = await SB.from('patients')
+      .select('id, chart_number, name')
+      .ilike('name', name);
+
+    if (existing && existing.length > 0 &&
+        document.getElementById('duplicate-warning').style.display !== 'none' &&
+        duplicateCandidates.length > 0) {
+      // 중복 경고 표시 중 → 강제 진행 여부 재확인
+      if (!confirm(`"${name}" 이름의 환자가 이미 ${existing.length}명 있습니다.\n그래도 새 환자로 등록하시겠습니까?`)) {
+        return;
+      }
+    }
+
+    // 2. 차트번호 결정
+    if (!chart) {
+      // 자동 생성
+      const { data: chartData, error: chartErr } = await SB.rpc('generate_chart_number');
+      if (chartErr) throw chartErr;
+      chart = chartData;
+    } else {
+      // 직접 입력한 경우 중복 확인
+      const { data: dup } = await SB.from('patients')
+        .select('id').eq('chart_number', chart).maybeSingle();
+      if (dup) {
+        showToast(`❌ 차트번호 ${chart}가 이미 존재합니다`);
+        return;
+      }
+    }
+
+    // 3. 환자 등록
+    const { error: pErr } = await SB.from('patients').insert({
+      chart_number: chart, name, nationality: nation, source,
+      wechat_id: wechat || '', memo: memo||'',
+    });
+    if (pErr) throw pErr;
+
+    // 4. 예약일자가 있으면 visits 자동 생성
+    if (resDate) {
+      await SB.from('visits').insert({
+        chart_number: chart, visit_date: resDate,
+        status: '예약', doctor: '', amount: 0, feedback_status: '',
+      });
+    }
+
+    showToast(`✅ ${name} 등록 완료 · 차트번호: ${chart}`);
+    closeModal('patient-modal');
+    if (currentPage === 'patients') goto('patients');
+  } catch(e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+async function editPatient(chart) {
+  if (demoMode) {
+    openPatientModal({ id:'demo', chart_number: chart, name:'(데모)', nationality:'중국', source:'샤오홍슈' });
+    return;
+  }
+  const { data } = await SB.from('patients').select('*').eq('chart_number', chart).single();
+  if (data) openPatientModal(data);
+}
+
+// ── 내원 상세 편집 (환자 목록에서 클릭) ──
+let editingVisitChart = null;
+let editingVisitId    = null;
+
+async function openVisitDetail(chart, name) {
+  editingVisitChart = chart;
+  document.getElementById('vd-title').textContent = `${name} · 내원 정보`;
+  document.getElementById('vd-chart-info').textContent = `차트번호: ${chart}`;
+
+  // 기존 내원기록 불러오기
+  let v = {};
+  if (SB) {
+    const { data } = await SB.from('visits').select('*')
+      .eq('chart_number', chart)
+      .order('visit_date', { ascending: false })
+      .limit(1).single();
+    if (data) { v = data; editingVisitId = data.id; }
+    else editingVisitId = null;
+  }
+
+  document.getElementById('vd-status').value    = v.status    || '내원완료';
+  document.getElementById('vd-doctor').value    = v.doctor    || '';
+  document.getElementById('vd-amount').value    = v.amount    || '';
+  document.getElementById('vd-feedback').value  = v.feedback_status || '';
+  document.getElementById('vd-treatments').value= (v.treatments||[]).join(', ');
+  document.getElementById('vd-memo').value      = v.memo      || '';
+
+  openModal('visit-detail-modal');
+}
+
+async function saveVisitDetail() {
+  const status    = document.getElementById('vd-status').value;
+  const doctor    = document.getElementById('vd-doctor').value;
+  const amount    = parseInt(document.getElementById('vd-amount').value) || 0;
+  const feedback  = document.getElementById('vd-feedback').value;
+  const txts      = document.getElementById('vd-treatments').value;
+  const memo      = document.getElementById('vd-memo').value.trim();
+  const treatments = txts ? txts.split(',').map(s=>s.trim()).filter(Boolean) : [];
+
+  if (demoMode) {
+    showToast(`✅ [데모] ${editingVisitChart} 내원 정보 저장 완료`);
+    closeModal('visit-detail-modal');
+    return;
+  }
+
+  const payload = { status, doctor, amount, feedback_status: feedback, treatments, memo };
+
+  try {
+    if (editingVisitId) {
+      // 기존 내원기록 업데이트
+      const { error } = await SB.from('visits').update(payload).eq('id', editingVisitId);
+      if (error) throw error;
+    } else {
+      // 내원기록 신규 생성
+      const { error } = await SB.from('visits').insert({
+        ...payload, chart_number: editingVisitChart, visit_date: today(),
+      });
+      if (error) throw error;
+    }
+    showToast('✅ 내원 정보 저장 완료');
+    closeModal('visit-detail-modal');
+    if (currentPage === 'patients') goto('patients');
+  } catch(e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// 내원 등록
+// ═══════════════════════════════════════════════════
+function openVisitModal(chart){
+  editVid=null;
+  document.getElementById('visit-modal-title').textContent='내원 기록 등록';
+  document.getElementById('v-chart').value=chart||'';
+  document.getElementById('v-date').value=today();
+  document.getElementById('v-status').value='내원완료';
+  document.getElementById('v-doctor').value='조민결';
+  document.getElementById('v-amount').value='';
+  document.getElementById('v-feedback').value='피드백 해야함';
+  document.getElementById('v-next-date').value='';
+  document.getElementById('v-treatments').value='';
+  document.getElementById('v-memo').value='';
+  openModal('visit-modal');
+}
+
+function addVisitFor(chart){openVisitModal(chart);}
+
+async function saveVisit(){
+  const chart=document.getElementById('v-chart').value.trim();
+  const date=document.getElementById('v-date').value;
+  if(!chart||!date){showToast('차트번호와 내원일자는 필수입니다');return;}
+  const txts=document.getElementById('v-treatments').value;
+  const treatments=txts?txts.split(',').map(s=>s.trim()).filter(Boolean):[];
+  const nextDate=document.getElementById('v-next-date').value;
+  const payload={
+    chart_number:chart,visit_date:date,
+    status:document.getElementById('v-status').value,
+    doctor:document.getElementById('v-doctor').value,
+    amount:parseInt(document.getElementById('v-amount').value)||0,
+    feedback_status:document.getElementById('v-feedback').value,
+    treatments,
+    next_care_date:nextDate||null,
+    memo:document.getElementById('v-memo').value.trim()||'',
+  };
+  if(demoMode){showToast(`✅ [데모] ${chart} 내원 기록 등록 완료`);closeModal('visit-modal');return;}
+  try{
+    const{data:vd,error:ve}=await SB.from('visits').insert(payload).select().single();
+    if(ve) throw ve;
+    // 케어 스케줄 자동 생성
+    if(nextDate&&treatments.length){
+      for(const t of treatments){
+        await SB.from('care_schedules').insert({
+          chart_number:chart,visit_id:vd.id,
+          treatment_name:t,last_date:date,
+          next_date:nextDate,status:'예정'
+        });
+      }
+    }
+    showToast('✅ 내원 기록 등록 완료');
+    closeModal('visit-modal');
+    if(currentPage==='visits') goto('visits');
+  }catch(e){showToast('❌ '+e.message);}
+}
+
+// ═══════════════════════════════════════════════════
+// 기타
+// ═══════════════════════════════════════════════════
+function openReportWriterNew() {
+  window.open('medibridge_report_writer.html', '_blank');
+}
+
+function openReportWriter(chart, visitId) {
+  window.open(`medibridge_report_writer.html?chart=${chart}&visit=${visitId||''}`, '_blank');
+}
+
+async function publishReport(reportId, visitId){
+  if(!SB){ showToast('Supabase 연결 필요'); return; }
+  if(!confirm('이 리포트를 환자 포털에 공개하시겠습니까?')) return;
+
+  try{
+    // 리포트 공개 처리
+    const { error: rErr } = await SB
+      .from('reports')
+      .update({ is_published: true, published_at: new Date().toISOString() })
+      .eq('id', reportId);
+    if(rErr) throw rErr;
+
+    // 피드백 완료 처리
+    await SB
+      .from('visits')
+      .update({ feedback_status: '피드백완료' })
+      .eq('id', visitId);
+
+    showToast('✅ 리포트 공개 완료 · 환자 포털에서 열람 가능합니다');
+    goto('feedback');
+  }catch(e){
+    showToast('❌ 공개 실패: ' + e.message);
+  }
+}
+
+async function checkReport(chart, visitId){
+  if(!SB){ showToast('Supabase 연결 필요'); return; }
+  const { data } = await SB
+    .from('reports')
+    .select('id, is_published, created_at')
+    .eq('chart_number', chart)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+
+  if(!data){
+    showToast(`${chart} — 저장된 리포트 없음. 리포트 작성기에서 생성해 주세요.`);
+    openReportWriter(chart, visitId);
+    return;
+  }
+
+  if(data.is_published){
+    showToast(`✅ 이미 공개된 리포트가 있습니다 (${data.created_at?.slice(0,10)})`);
+  } else {
+    if(confirm(`저장된 리포트가 있습니다.\n환자 포털에 공개하시겠습니까?`)){
+      await publishReport(data.id, visitId);
+    }
+  }
+}
+
+// ── 비밀번호 변경 ──
+function openChangePassword() {
+  ['pw-current','pw-new','pw-confirm'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('pw-err').textContent = '';
+  document.getElementById('pw-strength-fill').style.width = '0';
+  document.getElementById('pw-strength-text').textContent = '';
+  openModal('pw-modal');
+}
+
+function checkPwStrength(pw) {
+  const fill = document.getElementById('pw-strength-fill');
+  const text = document.getElementById('pw-strength-text');
+  let score = 0;
+  if (pw.length >= 8)  score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+  const levels = [
+    { pct:'20%', color:'#E8574A', label:'매우 약함' },
+    { pct:'40%', color:'#F0963A', label:'약함' },
+    { pct:'60%', color:'#F0C83A', label:'보통' },
+    { pct:'80%', color:'#5DB87A', label:'강함' },
+    { pct:'100%',color:'#22A06B', label:'매우 강함 ✅' },
+  ];
+  const lv = levels[Math.min(score, 4)];
+  fill.style.width  = lv.pct;
+  fill.style.background = lv.color;
+  text.textContent  = lv.label;
+  text.style.color  = lv.color;
+}
+
+async function changePassword() {
+  const current = document.getElementById('pw-current').value;
+  const newPw   = document.getElementById('pw-new').value;
+  const conf    = document.getElementById('pw-confirm').value;
+  const err     = document.getElementById('pw-err');
+  err.textContent = '';
+
+  if (!current) { err.textContent = '현재 비밀번호를 입력해 주세요'; return; }
+  if (newPw.length < 8) { err.textContent = '새 비밀번호는 8자 이상이어야 합니다'; return; }
+  if (!/[A-Za-z]/.test(newPw) || !/[0-9]/.test(newPw)) {
+    err.textContent = '영문과 숫자를 포함해야 합니다'; return;
+  }
+  if (newPw !== conf)   { err.textContent = '새 비밀번호가 일치하지 않습니다'; return; }
+  if (current === newPw){ err.textContent = '현재 비밀번호와 동일합니다'; return; }
+
+  // 현재 비밀번호 확인
+  if (currentUser?.password_hash !== current) {
+    err.textContent = '현재 비밀번호가 올바르지 않습니다';
+    return;
+  }
+
+  if (!SB) {
+    currentUser.password_hash = newPw;
+    showToast('✅ 비밀번호 변경 완료 (데모 모드 - 재시작 시 초기화)');
+    closeModal('pw-modal');
+    return;
+  }
+
+  try {
+    // DB에 직접 저장
+    const { error } = await SB
+      .from('admin_users')
+      .update({ password_hash: newPw })
+      .eq('username', currentUser.username);
+
+    if (error) throw error;
+
+    // 메모리도 업데이트
+    currentUser.password_hash = newPw;
+    showToast('✅ 비밀번호 변경 완료 · 다음 로그인부터 새 비밀번호 사용');
+    closeModal('pw-modal');
+  } catch(e) {
+    err.textContent = '변경 실패: ' + e.message;
+  }
+}
+
+// 현재 로그인 유저 저장용
+let currentUser = null;
+
+function sendNoti(chart,treatment){
+  showToast(`✅ [데모] ${chart} — ${treatment} 알림 발송`);
+}
+
+async function deletePatient(chart, name, visitCount) {
+  // 1차 확인
+  const msg1 = visitCount > 0
+    ? `⚠️ "${name}" (${chart}) 환자를 삭제하시겠습니까?\n\n내원 기록 ${visitCount}건과 관련 리포트도 함께 삭제됩니다.`
+    : `"${name}" (${chart}) 환자를 삭제하시겠습니까?`;
+
+  if (!confirm(msg1)) return;
+
+  // 2차 확인 (이름 재입력)
+  const typed = prompt(`정말 삭제하려면 환자 이름을 정확히 입력해 주세요:\n"${name}"`);
+  if (typed === null) return; // 취소
+  if (typed.trim() !== name.trim()) {
+    showToast('❌ 이름이 일치하지 않아 삭제가 취소되었습니다');
+    return;
+  }
+
+  if (demoMode) {
+    showToast(`✅ [데모] ${name} 삭제 완료`);
+    goto('patients');
+    return;
+  }
+
+  try {
+    // patients 삭제 → CASCADE로 visits, reports, care_schedules 자동 삭제
+    const { error } = await SB.from('patients').delete().eq('chart_number', chart);
+    if (error) throw error;
+    showToast(`✅ ${name} 환자 삭제 완료`);
+    goto('patients');
+  } catch(e) {
+    showToast('❌ 삭제 실패: ' + e.message);
+  }
+}
+
+// ── 위챗 연락 (ID 복사 + 위챗 앱 열기 시도) ──
+async function contactWechat(wechatId, name) {
+  if (!wechatId) {
+    showToast('❌ 등록된 위챗 ID가 없습니다');
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(wechatId);
+  } catch(e) {
+    console.warn('클립보드 복사 실패:', e);
+  }
+
+  // 모달로 안내 표시
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3);overflow:hidden;">
+      <div style="padding:20px 22px;background:linear-gradient(135deg,#1AAD19,#0F8A0E);color:#fff;display:flex;align-items:center;gap:12px;">
+        <div style="font-size:24px;">💬</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;">${name} 위챗 연락</div>
+          <div style="font-size:11px;opacity:0.85;margin-top:2px;">위챗 ID가 클립보드에 복사되었습니다</div>
+        </div>
+      </div>
+
+      <div style="padding:20px 22px;">
+        <div style="background:#F5F8F5;border:1.5px dashed #1AAD19;border-radius:8px;padding:14px;margin-bottom:14px;text-align:center;">
+          <div style="font-size:10px;color:#1AAD19;font-weight:700;letter-spacing:1px;margin-bottom:5px;">WECHAT ID</div>
+          <div style="font-family:'Courier New',monospace;font-size:18px;font-weight:700;color:var(--text);user-select:all;">${wechatId}</div>
+        </div>
+
+        <div style="font-size:12px;color:var(--text-2);line-height:1.85;background:#FFF8E7;border-left:3px solid #F0A030;padding:11px 13px;border-radius:6px;margin-bottom:14px;">
+          <b>📱 사용 방법</b><br>
+          1. 위챗 앱 열기<br>
+          2. 우측 상단 <b>+</b> → <b>친구 추가</b> → <b>위챗 ID 검색</b><br>
+          3. 위 ID를 붙여넣기 (이미 복사됨)
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button id="wc-copy-again" style="flex:1;padding:10px;background:linear-gradient(135deg,#1AAD19,#0F8A0E);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">📋 다시 복사</button>
+          <button id="wc-open-app" style="flex:1;padding:10px;background:#fff;color:#1AAD19;border:1.5px solid #1AAD19;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">📱 위챗 앱 열기</button>
+        </div>
+
+        <button id="wc-close" style="width:100%;margin-top:8px;padding:9px;background:#fff;color:var(--text-2);border:1.5px solid var(--border);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit;">닫기</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  modal.querySelector('#wc-copy-again').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(wechatId);
+      showToast(`✅ 위챗 ID 복사: ${wechatId}`);
+    } catch {
+      showToast(`위챗 ID: ${wechatId}`);
+    }
+  };
+
+  modal.querySelector('#wc-open-app').onclick = () => {
+    // 모바일 위챗 앱 딥링크 시도
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      // 위챗 모바일 딥링크
+      window.location.href = 'weixin://';
+      setTimeout(() => {
+        showToast('위챗 앱이 설치되어 있지 않으면 열리지 않습니다');
+      }, 1500);
+    } else {
+      // PC: WeChat Web 열기
+      window.open('https://wx.qq.com/', '_blank');
+      showToast('💡 위챗 PC 버전으로 이동합니다');
+    }
+  };
+
+  modal.querySelector('#wc-close').onclick = () => modal.remove();
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+  // 토스트 안내
+  showToast(`📋 ${name} 위챗 ID 복사됨: ${wechatId}`);
+}
+
+// ── 의사용 리포트 링크 발급 ──
+async function issueDocLink(chart, visitId, doctor, patientName) {
+  if (!SB) { showToast('Supabase 연결 필요'); return; }
+
+  try {
+    const { data, error } = await SB.rpc('create_doctor_token', {
+      p_chart:    chart,
+      p_visit_id: visitId || null,
+      p_doctor:   doctor  || '',
+    });
+
+    if (error) throw error;
+    if (!data?.success) {
+      showToast('❌ 링크 발급 실패: ' + (data?.reason || '알 수 없는 오류'));
+      return;
+    }
+
+    // URL 생성 - admin/admin.html 모두 처리
+    let base = window.location.origin + window.location.pathname;
+    // 현재 경로에서 파일명 제거하고 디렉토리만 남김
+    base = base.replace(/medibridge_admin(\.html)?$/, '');
+    if (!base.endsWith('/')) base += '/';
+    const url = `${base}medibridge_report_writer.html?token=${data.token}`;
+
+    // 클립보드 복사
+    await navigator.clipboard.writeText(url);
+
+    const expiry = new Date(data.expires_at).toLocaleString('ko-KR', {
+      month:'numeric', day:'numeric', hour:'numeric', minute:'2-digit'
+    });
+
+    showToast(`✅ ${patientName} 리포트 링크 복사됨 · 유효: ${expiry}까지`);
+
+    // 상세 안내 (선택)
+    setTimeout(() => {
+      if (confirm(
+        `📋 ${patientName} (${chart}) 리포트 작성 링크\n\n` +
+        `${url}\n\n` +
+        `유효시간: 24시간 (${expiry}까지)\n\n` +
+        `[확인] = 클립보드에 복사\n(이미 복사되어 있습니다)`
+      )) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+    }, 300);
+
+  } catch(e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+async function issuePortalCode(chart, name) {
+  if (!SB) { showToast('Supabase 연결 필요'); return; }
+
+  try {
+    const { data, error } = await SB.rpc('create_portal_code', { p_chart: chart });
+    if (error) throw error;
+    if (!data?.success) { showToast('❌ 코드 발급 실패'); return; }
+
+    const code = data.code;
+    const portalUrl = window.location.origin + window.location.pathname.replace(/medibridge_admin(\.html)?$/, '');
+    const finalUrl = portalUrl.endsWith('/') ? portalUrl : portalUrl + '/';
+
+    // 한국어 + 중국어 안내문 (위챗/카카오 모두 대응)
+    const messageKo =
+`[OARO 피부과 청량리점]
+${name} 고객님, 진료 리포트가 준비되었습니다.
+
+🔗 포털 주소: ${finalUrl}
+📋 차트번호: ${chart}
+🔑 인증코드: ${code}
+
+⏱ 유효시간: 7일
+※ 차트번호와 인증코드를 입력하시면 진료 리포트를 확인하실 수 있습니다.
+
+OARO Dermatology Cheongnyangni`;
+
+    const messageCn =
+`【OARO皮肤科 清凉里分店】
+${name} 您好，您的诊疗报告已准备就绪。
+
+🔗 门户地址: ${finalUrl}
+📋 病历号: ${chart}
+🔑 验证码: ${code}
+
+⏱ 有效时间: 7天
+※ 输入病历号和验证码即可查看您的诊疗报告。
+
+OARO Dermatology Cheongnyangni`;
+
+    // 모달로 한국어/중국어 선택
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#FFF0F5,#fff);">
+          <div style="font-size:14px;font-weight:700;color:var(--pink-d);">📨 ${name}님 리포트 전송 안내</div>
+          <button id="rpt-close" style="background:none;border:none;font-size:18px;cursor:pointer;color:#888;">✕</button>
+        </div>
+        <div style="padding:16px 20px;">
+          <div style="display:flex;gap:6px;margin-bottom:12px;">
+            <button id="rpt-tab-ko" class="rpt-tab" style="flex:1;padding:8px;border:1.5px solid var(--pink);background:var(--pink);color:#fff;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">🇰🇷 한국어</button>
+            <button id="rpt-tab-cn" class="rpt-tab" style="flex:1;padding:8px;border:1.5px solid var(--border);background:#fff;color:var(--text-2);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">🇨🇳 中文</button>
+          </div>
+
+          <textarea id="rpt-text" readonly style="width:100%;min-height:240px;padding:12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:'Noto Sans KR','Noto Sans SC',monospace;background:#FAFAFA;line-height:1.7;resize:vertical;color:var(--text);">${messageKo}</textarea>
+
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button id="rpt-copy" style="flex:1;padding:11px;background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">📋 클립보드에 복사</button>
+            <button id="rpt-cancel" style="padding:11px 16px;background:#fff;color:var(--text-2);border:1.5px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;">닫기</button>
+          </div>
+
+          <div style="margin-top:10px;padding:10px 12px;background:#FFF8E7;border:1px solid #FFE4B5;border-radius:6px;font-size:11px;color:#8B6F3D;line-height:1.7;">
+            💡 복사 후 위챗 / 카카오톡 / 문자로 환자에게 전송해 주세요.
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const ta = modal.querySelector('#rpt-text');
+    const tabKo = modal.querySelector('#rpt-tab-ko');
+    const tabCn = modal.querySelector('#rpt-tab-cn');
+
+    function setTab(lang) {
+      const isKo = lang === 'ko';
+      ta.value = isKo ? messageKo : messageCn;
+      tabKo.style.background = isKo ? 'var(--pink)' : '#fff';
+      tabKo.style.color = isKo ? '#fff' : 'var(--text-2)';
+      tabKo.style.borderColor = isKo ? 'var(--pink)' : 'var(--border)';
+      tabCn.style.background = isKo ? '#fff' : 'var(--pink)';
+      tabCn.style.color = isKo ? 'var(--text-2)' : '#fff';
+      tabCn.style.borderColor = isKo ? 'var(--border)' : 'var(--pink)';
+    }
+    tabKo.onclick = () => setTab('ko');
+    tabCn.onclick = () => setTab('cn');
+
+    modal.querySelector('#rpt-copy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        showToast(`✅ ${name}님 리포트 안내 복사 완료`);
+        modal.remove();
+      } catch {
+        ta.select();
+        showToast('수동으로 복사해 주세요 (Ctrl+C)');
+      }
+    };
+    modal.querySelector('#rpt-cancel').onclick = () => modal.remove();
+    modal.querySelector('#rpt-close').onclick = () => modal.remove();
+    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+
+  } catch(e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+// Supabase 설정 (이미 파일에 하드코딩되어 있으므로 별도 설정 불필요)
+function saveSetup(){
+  showToast('✅ Supabase 연결은 파일에 자동 설정되어 있습니다');
+}
+
+// 모달
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// 테이블 필터
+function ft(el,tid){
+  const q=el.value.toLowerCase();
+  document.querySelectorAll(`#${tid} tbody tr`).forEach(tr=>{
+    tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none';
+  });
+}
+
+// 탭 전환
+function swTab(el,showId){
+  el.closest('.section').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  el.closest('.section').querySelectorAll('[id^="fb"]').forEach(d=>d.style.display='none');
+  document.getElementById(showId).style.display='';
+}
+
+// 토스트
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// 포맷
+function money(n){return n?n.toLocaleString('ko-KR')+'원':'-';}
+function num(n){return (n||0).toLocaleString();}
+function sb(s){const m={'내원완료':'badge-green','예약':'badge-blue','부도':'badge-red','예약취소':'badge-gray'};return`<span class="badge ${m[s]||'badge-gray'}">${s||'-'}</span>`;}
+function fb(s){if(!s)return'<span class="badge badge-gray">-</span>';if(s==='피드백완료')return'<span class="badge badge-green">완료</span>';return'<span class="badge badge-red">미완료</span>';}
+function nb(n){if(n==='중국')return'<span class="badge badge-orange">🇨🇳 중국</span>';if(n==='한국')return'<span class="badge badge-blue">🇰🇷 한국</span>';return`<span class="badge badge-gray">${n||'기타'}</span>`;}
+function srcbadge(s){if(s==='샤오홍슈')return'<span class="badge badge-red">📕 샤오홍슈</span>';if(s==='인스타')return'<span class="badge badge-gold">📸 인스타</span>';return`<span class="badge badge-gray">${s||'-'}</span>`;}
+</script>
+</body>
+</html>
